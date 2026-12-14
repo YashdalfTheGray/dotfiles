@@ -12,7 +12,9 @@ fwupd
 # Shell, terminal & CLI tooling
 build-essential
 curl
+wget
 git
+gh
 zsh
 unzip
 neovim
@@ -23,5 +25,16 @@ zoxide
 jq
 tree
 ripgrep
+fd-find
+tree-sitter-cli
 wl-clipboard
 xclip
+
+# Ruby build dependencies (for rbenv / ruby-build)
+autoconf
+bison
+libssl-dev
+libyaml-dev
+zlib1g-dev
+libffi-dev
+libreadline-dev

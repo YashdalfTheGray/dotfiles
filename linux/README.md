@@ -20,6 +20,9 @@ chmod +x linux/scripts/*.sh
 
 # 4. 1Password SSH agent config + per-machine Git commit signing key
 ./linux/scripts/setup-git-ssh.sh "Your Name" "your@email.com"
+
+# 5. Dev toolchains: mise + Node LTS, uv, rustup, rbenv + ruby-build, and official Go
+./linux/scripts/install-toolchains.sh
 ```
 
 > **Note:** After running `apply-gnome-settings.sh`, **log out and log back in** once so GNOME Wayland activates `caps:super` (Caps Lock → Super).

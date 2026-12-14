@@ -67,6 +67,10 @@ add_to_path() {
 # PATH setup
 add_to_path --prioritize "$HOME/.local/bin"
 add_to_path "$HOME/bin"
+[[ -d "$HOME/.cargo/bin" ]] && add_to_path "$HOME/.cargo/bin"
+[[ -d "$HOME/.rbenv/bin" ]] && add_to_path "$HOME/.rbenv/bin"
+[[ -d "/usr/local/go/bin" ]] && add_to_path "/usr/local/go/bin"
+[[ -d "$HOME/go/bin" ]] && add_to_path "$HOME/go/bin"
 [[ -d "$HOME/.swiftly/bin" ]] && add_to_path "$HOME/.swiftly/bin"
 
 # Editor configuration
@@ -195,6 +199,7 @@ alias tmuxk="tmux kill-session -t"
 alias tmuxl="tmux ls"
 
 alias c="clear"
+(( $+commands[fdfind] && ! $+commands[fd] )) && alias fd="fdfind"
 if (( $+commands[eza] )); then
   alias l="eza -abhHlS"
   alias llg="eza -abhHlS --git --icons"
