@@ -13,5 +13,8 @@ sudo apt install -y $PACKAGES
 echo "==> Installing snaps..."
 sudo snap install ghostty --classic
 sudo snap install antigravity --classic
+sudo snap install steam
+sudo snap install discord
+sudo snap install slack
 
 echo "==> Done! See linux/README.md for third-party apt repos (1Password, Chrome, VS Code, Claude Desktop, ChatGPT)."

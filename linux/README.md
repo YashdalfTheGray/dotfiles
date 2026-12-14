@@ -12,19 +12,25 @@ chmod +x linux/scripts/*.sh
 # 1. Core apt packages + snaps (ghostty, antigravity)
 ./linux/scripts/install-packages.sh
 
-# 2. Fonts: Inter v4.1 + Monaspace Nerd Fonts v1.400
+# 2. Third-party desktop apps (Google Chrome, 1Password + CLI, VS Code)
+./linux/scripts/install-desktop-apps.sh
+
+# 3. Fonts: Inter v4.1 + Monaspace Nerd Fonts v1.400
 ./linux/scripts/install-fonts.sh
 
-# 3. GNOME Tweaks, Caps Lock -> Super, 3 fixed workspaces, dock, & extension dconf settings
+# 4. GNOME Shell extensions (Auto Move Windows, Blur my Shell, Just Perfection, Deperto)
+./linux/scripts/install-gnome-extensions.sh
+
+# 5. GNOME Tweaks, Caps Lock -> Super, 3 fixed workspaces, dock, & extension dconf settings
 ./linux/scripts/apply-gnome-settings.sh
 
-# 4. 1Password SSH agent config + per-machine Git commit signing key
+# 6. 1Password SSH agent config + per-machine Git commit signing key
 ./linux/scripts/setup-git-ssh.sh "Your Name" "your@email.com"
 
-# 5. Dev toolchains & AI CLIs: mise + Node LTS, uv, rustup, rbenv + ruby-build, official Go, Codex, Claude Code, Antigravity CLI
+# 7. Dev toolchains & AI CLIs: mise + Node LTS, uv, rustup, rbenv + ruby-build, official Go, Codex, Claude Code, Antigravity CLI
 ./linux/scripts/install-toolchains.sh
 
-# 6. Cloud & infra: Docker Engine (+ Compose/Buildx), Terraform, AWS CLI v2 + Session Manager plugin
+# 8. Cloud & infra: Docker Engine (+ Compose/Buildx), Terraform, AWS CLI v2 + Session Manager plugin
 ./linux/scripts/install-cloud-tools.sh
 ```
 
@@ -59,6 +65,9 @@ These steps require browser downloads, account sign-in, interactive prompts, or 
 **Installed via Snap** *(automated in `linux/scripts/install-packages.sh`)*:
 * **Ghostty** (`sudo snap install ghostty --classic`)
 * **Antigravity** (`sudo snap install antigravity --classic`)
+* **Steam** (`sudo snap install steam`)
+* **Discord** (`sudo snap install discord`)
+* **Slack** (`sudo snap install slack`)
 
 **Installed via Apt / Official `.deb`** *(each adds its own apt repo in `/etc/apt/sources.list.d/`)*:
 * **Google Chrome** (`google-chrome-stable`, repo: `https://dl.google.com/linux/chrome-stable/deb/`) — https://www.google.com/chrome/
@@ -68,17 +77,18 @@ These steps require browser downloads, account sign-in, interactive prompts, or 
 * **Claude Desktop** (`claude-desktop`, repo: `https://downloads.claude.ai/claude-desktop/apt/stable`) — https://claude.ai/download
 * **Codex / ChatGPT Desktop** (`chatgpt`, repo: `https://persistent.oaistatic.com/codex-app-prod/linux/deb`) — Official OpenAI Linux `.deb` package
 
-### 2. GNOME Shell Extensions (via Extension Manager)
-Open **Extension Manager** (`gnome-shell-extension-manager`) → **Browse** and install:
+### 2. GNOME Shell Extensions
+Automated by `./linux/scripts/install-gnome-extensions.sh` (or install via **Extension Manager → Browse**):
 
 | Extension | UUID | Purpose |
 | --- | --- | --- |
 | **Auto Move Windows** | `auto-move-windows@gnome-shell-extensions.gcampax.github.com` | Keeps Dev apps on Workspace 1, Chrome on Workspace 2 |
 | **Blur my Shell** | `blur-my-shell@aunetx` | Translucent/blurred top panel and Ubuntu Dock |
 | **Just Perfection** | `just-perfection-desktop@just-perfection` | GNOME UI polish & spacing |
+| **Deperto** | `deperto@dennisguim.com` | Smooth desktop zoom via scroll |
 | **Date Menu Formatter** *(optional)* | — | Custom `yyyy/MM/dd HH:mm` format in the top bar |
 
-After installing the extensions, re-run `./linux/scripts/apply-gnome-settings.sh` (or `dconf load /org/gnome/shell/extensions/ < linux/dconf/gnome-extensions.ini`) to restore all extension rules and sliders.
+After installing the extensions, run `./linux/scripts/apply-gnome-settings.sh` (or `dconf load /org/gnome/shell/extensions/ < linux/dconf/gnome-extensions.ini`) to restore all extension rules and sliders.
 
 ### 3. Framework Laptop 13 Fingerprint Reader
 1. Update firmware and reboot if a fingerprint firmware update is installed:
@@ -144,7 +154,14 @@ After installing the extensions, re-run `./linux/scripts/apply-gnome-settings.sh
   ```
   Then start `tmux` and press `Ctrl-b` + `I` to install plugins.
 
-### 7. 1Password SSH Agent & Per-Machine Git Signing Key
+### 7. 1Password SSH Agent, `federator`, & Per-Machine Git Signing Key
+* **Build `federator` into `~/bin/`** *(requires Go)*:
+  ```bash
+  git clone https://github.com/YashdalfTheGray/federator.git ~/git-yash/federator
+  (cd ~/git-yash/federator && make)
+  mkdir -p ~/bin && cp ~/git-yash/federator/federator ~/bin/federator && chmod +x ~/bin/federator
+  ```
+  Then configure `~/.aws/credentials` (base profile) and `~/.aws/config` (`credential_process = /home/$USER/bin/federator creds ... --awscli`).
 * **Passwordless SSH via 1Password:**
   1. In 1Password: **Settings → Developer → Use the SSH agent** (and **Security → Unlock using system authentication** for fingerprint unlock).
   2. Save your SSH key as an **SSH Key** item in your Private vault.
