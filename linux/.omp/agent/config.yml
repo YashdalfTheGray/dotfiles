@@ -1,0 +1,29 @@
+modelRoles:
+  default: anthropic/claude-opus-5-5
+  designer: anthropic/claude-opus-5-5:medium
+  operator: anthropic/claude-opus-5-5:medium
+  maintainability_reviewer: anthropic/claude-sonnet-5-5:high
+  code_writer: antigravity-cli/gemini-4-neon:medium
+  code_writer_handoff: antigravity-cli/gemini-4-hydrogen:high
+  scout: antigravity-cli/gemini-4-hydrogen:high
+  adversarial_reviewer: openai-codex/gpt-6.3-astra:high
+  infrastructure: openai-codex/gpt-6.3-astra:medium
+  investigator: openai-codex/gpt-6.2-sol:high
+setupVersion: 3
+task:
+  agentModelOverrides:
+    scout: "@scout"
+compaction:
+  methodOrder:
+    - snapcompact
+    - remote
+    - handoff
+    - spotlight
+    - shake
+    - smolscan
+    - soft
+systemPromptTemplates:
+  antigravity-cli/: ~/.omp/agent/prompts/antigravity-cli.md
+retry:
+  maxRetries: 4
+  maxDelayMs: 60000

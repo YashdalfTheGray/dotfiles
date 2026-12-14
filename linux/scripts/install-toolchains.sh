@@ -30,4 +30,9 @@ curl -fsSL "https://go.dev/dl/${GO_TARBALL}" -o "$TMP_DIR/$GO_TARBALL"
 sudo rm -rf /usr/local/go
 sudo tar -C /usr/local -xzf "$TMP_DIR/$GO_TARBALL"
 
+echo "==> Installing AI coding CLIs (Codex, Claude Code, Antigravity CLI)..."
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+curl -fsSL https://claude.ai/install.sh | bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash
+
 echo "==> Done! Open a new shell (or run 'exec zsh') to pick up all toolchains."

@@ -1,0 +1,22 @@
+{
+  "theme": "Dark",
+  "theme_dark": "prism",
+  "cursor": {
+    "smooth_blink": true,
+    "glide": 40,
+    "trail": "sparks"
+  },
+  "link_target": "Browser",
+  "font_size": 12,
+  "ui_font_size": 12,
+  "font_family": "Monaspace Argon NF",
+  "font_family_bold": "Monaspace Argon NF",
+  "font_family_italic": "Monaspace Argon NF",
+  "font_family_bold_italic": "Monaspace Argon NF",
+  "ui_font": "Inter",
+  "code_font": "Monaspace Argon NF",
+  "opacity": 70,
+  "blur": 52,
+  "density": "Islands",
+  "new_blocks": "Ask"
+}

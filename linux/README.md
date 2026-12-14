@@ -21,7 +21,7 @@ chmod +x linux/scripts/*.sh
 # 4. 1Password SSH agent config + per-machine Git commit signing key
 ./linux/scripts/setup-git-ssh.sh "Your Name" "your@email.com"
 
-# 5. Dev toolchains: mise + Node LTS, uv, rustup, rbenv + ruby-build, and official Go
+# 5. Dev toolchains & AI CLIs: mise + Node LTS, uv, rustup, rbenv + ruby-build, official Go, Codex, Claude Code, Antigravity CLI
 ./linux/scripts/install-toolchains.sh
 
 # 6. Cloud & infra: Docker Engine (+ Compose/Buildx), Terraform, AWS CLI v2 + Session Manager plugin
@@ -39,6 +39,8 @@ Copy these into `$HOME`:
 | Source in repo | Destination | Notes |
 | --- | --- | --- |
 | `linux/.config/ghostty/config.ghostty` & `gtk.css` | `~/.config/ghostty/` | Converted from `work/itermsettings/` (Prism theme + Monaspace Argon NF + ligatures + GTK CSS) |
+| `linux/.config/tern/` | `~/.config/tern/` | Tern `settings.json` + custom `themes/prism.css` |
+| `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `prompts/`, and `agents/` |
 | `linux/.zshrc` | `~/.zshrc` | Ported from `work/.zshrc` for Linux (`wl-copy`/`xclip`, `~/.local/bin`, guarded tool inits) |
 | `linux/.tmux.conf` | `~/.tmux.conf` | Ported from `work/.tmux.conf` |
 | `linux/.config/nvim/init.vim` | `~/.config/nvim/init.vim` | Ported from `work/.config/nvim/init.vim` (Neovim 0.11.3+) |
