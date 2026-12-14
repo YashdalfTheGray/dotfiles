@@ -1,0 +1,27 @@
+# Core Ubuntu 26.04 LTS apt packages
+# Desktop & GNOME customization
+gnome-tweaks
+gnome-shell-extension-manager
+dconf-editor
+
+# Framework 13 / hardware & firmware
+fprintd
+libpam-fprintd
+fwupd
+
+# Shell, terminal & CLI tooling
+build-essential
+curl
+git
+zsh
+unzip
+neovim
+tmux
+fzf
+eza
+zoxide
+jq
+tree
+ripgrep
+wl-clipboard
+xclip

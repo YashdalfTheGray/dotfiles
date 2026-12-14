@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+APT_LIST="$SCRIPT_DIR/../apt-packages.txt"
+
+echo "==> Installing apt packages..."
+PACKAGES=$(grep -vE '^\s*(#|$)' "$APT_LIST")
+sudo apt update
+# shellcheck disable=SC2086
+sudo apt install -y $PACKAGES
+
+echo "==> Installing snaps..."
+sudo snap install ghostty --classic
+sudo snap install antigravity --classic
+
+echo "==> Done! See linux/README.md for third-party apt repos (1Password, Chrome, VS Code, Claude Desktop, ChatGPT)."

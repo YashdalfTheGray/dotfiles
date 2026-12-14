@@ -1,0 +1,149 @@
+# Linux (Ubuntu 26.04 LTS) Setup
+
+Reproducible workstation setup for Ubuntu 26.04 LTS (tested on Framework Laptop 13), ported from `work/` (macOS) with Ghostty replacing iTerm2.
+
+## Automated Setup
+
+Run these scripts from the repo root (or `linux/`):
+
+```bash
+chmod +x linux/scripts/*.sh
+
+# 1. Core apt packages + snaps (ghostty, antigravity)
+./linux/scripts/install-packages.sh
+
+# 2. Fonts: Inter v4.1 + Monaspace Nerd Fonts v1.400
+./linux/scripts/install-fonts.sh
+
+# 3. GNOME Tweaks, Caps Lock -> Super, 3 fixed workspaces, dock, & extension dconf settings
+./linux/scripts/apply-gnome-settings.sh
+
+# 4. 1Password SSH agent config + per-machine Git commit signing key
+./linux/scripts/setup-git-ssh.sh "Your Name" "your@email.com"
+```
+
+> **Note:** After running `apply-gnome-settings.sh`, **log out and log back in** once so GNOME Wayland activates `caps:super` (Caps Lock → Super).
+
+---
+
+## Dotfiles Included
+
+Copy these into `$HOME`:
+
+| Source in repo | Destination | Notes |
+| --- | --- | --- |
+| `linux/.config/ghostty/config.ghostty` & `gtk.css` | `~/.config/ghostty/` | Converted from `work/itermsettings/` (Prism theme + Monaspace Argon NF + ligatures + GTK CSS) |
+| `linux/.zshrc` | `~/.zshrc` | Ported from `work/.zshrc` for Linux (`wl-copy`/`xclip`, `~/.local/bin`, guarded tool inits) |
+| `linux/.tmux.conf` | `~/.tmux.conf` | Ported from `work/.tmux.conf` |
+| `linux/.config/nvim/init.vim` | `~/.config/nvim/init.vim` | Ported from `work/.config/nvim/init.vim` (Neovim 0.11.3+) |
+| `linux/.claude/` | `~/.claude/` | Claude Code instructions (`CLAUDE.md`), 8 agents, 2 skills, settings |
+| `linux/.codex/` | `~/.codex/` | Codex instructions (`AGENTS.md`), 8 agents, 2 skills, `config.toml` |
+| `linux/.gemini/config/plugins/personal-setup/` | `~/.gemini/config/plugins/personal-setup/` | Antigravity plugin with split rules (<24 KB each), 8 subagents, 2 skills |
+
+---
+
+## Manual Steps (Human / Interactive)
+
+These steps require browser downloads, account sign-in, interactive prompts, or hardware interaction.
+
+### 1. Third-Party Desktop Apps (`.deb` / External Apt Repos & Snaps)
+
+**Installed via Snap** *(automated in `linux/scripts/install-packages.sh`)*:
+* **Ghostty** (`sudo snap install ghostty --classic`)
+* **Antigravity** (`sudo snap install antigravity --classic`)
+
+**Installed via Apt / Official `.deb`** *(each adds its own apt repo in `/etc/apt/sources.list.d/`)*:
+* **Google Chrome** (`google-chrome-stable`, repo: `https://dl.google.com/linux/chrome-stable/deb/`) — https://www.google.com/chrome/
+* **1Password & 1Password CLI** (`1password`, `1password-cli`, repo: `https://downloads.1password.com/linux/debian/amd64`) — https://support.1password.com/install-linux/#debian-or-ubuntu
+* **Visual Studio Code** (`code`, repo: `https://packages.microsoft.com/repos/code`) — https://code.visualstudio.com/download
+  * *Settings Sync note:* In VS Code 1.150+, make sure you are in a full **Editor Window** (not the stripped-down Agents Window; press `Ctrl+Shift+N` or run `code -n`), then open **Gear → Backup and Sync Settings...** and sign in.
+* **Claude Desktop** (`claude-desktop`, repo: `https://downloads.claude.ai/claude-desktop/apt/stable`) — https://claude.ai/download
+* **Codex / ChatGPT Desktop** (`chatgpt`, repo: `https://persistent.oaistatic.com/codex-app-prod/linux/deb`) — Official OpenAI Linux `.deb` package
+
+### 2. GNOME Shell Extensions (via Extension Manager)
+Open **Extension Manager** (`gnome-shell-extension-manager`) → **Browse** and install:
+
+| Extension | UUID | Purpose |
+| --- | --- | --- |
+| **Auto Move Windows** | `auto-move-windows@gnome-shell-extensions.gcampax.github.com` | Keeps Dev apps on Workspace 1, Chrome on Workspace 2 |
+| **Blur my Shell** | `blur-my-shell@aunetx` | Translucent/blurred top panel and Ubuntu Dock |
+| **Just Perfection** | `just-perfection-desktop@just-perfection` | GNOME UI polish & spacing |
+| **Date Menu Formatter** *(optional)* | — | Custom `yyyy/MM/dd HH:mm` format in the top bar |
+
+After installing the extensions, re-run `./linux/scripts/apply-gnome-settings.sh` (or `dconf load /org/gnome/shell/extensions/ < linux/dconf/gnome-extensions.ini`) to restore all extension rules and sliders.
+
+### 3. Framework Laptop 13 Fingerprint Reader
+1. Update firmware and reboot if a fingerprint firmware update is installed:
+   ```bash
+   sudo fwupdmgr refresh && sudo fwupdmgr update
+   ```
+2. Enroll your finger in **Settings → System → Users → Fingerprint Login** (or run `fprintd-enroll`).
+3. Enable fingerprint auth for `sudo` and system prompts:
+   ```bash
+   sudo pam-auth-update
+   ```
+   Check **Fingerprint authentication** (Spacebar), then **Tab → Enter** on **Ok**.
+   *(Tip: On a cold boot, type your password once so GNOME Keyring unlocks automatically; use your fingerprint for lock screen and `sudo`.)*
+
+### 4. Oh My Zsh & Zsh Plugins
+1. Set `zsh` as your default shell: `chsh -s "$(which zsh)"`
+2. Install Oh My Zsh:
+   ```bash
+   sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)"
+   ```
+3. Install the custom plugins referenced in `linux/.zshrc`:
+   ```bash
+   git clone https://github.com/zsh-users/zsh-autosuggestions "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/zsh-autosuggestions"
+   git clone https://github.com/zdharma-continuum/fast-syntax-highlighting "${ZSH_CUSTOM:-$HOME/.oh-my-zsh/custom}/plugins/fast-syntax-highlighting"
+   ```
+4. Optional CLI tools referenced in `linux/.zshrc` (install via `mise`, `cargo`, or `apt` as needed): `eza`, `zoxide`, `mise`, `rbenv`. *(Ubuntu 26.04 ships Neovim 0.11.6 in `apt`, which satisfies `init.vim`'s `0.11.3+` requirement.)*
+
+### 5. Tern (Stencil Beta Tarball)
+1. Download `Tern-<version>-linux-x86_64.tar.gz` (regular glibc build, not `musl`).
+2. Extract the binary to `~/.local/bin/tern`:
+   ```bash
+   mkdir -p ~/.local/bin ~/.local/share/applications
+   tar -xzf ~/Downloads/Tern-*-linux-x86_64.tar.gz -C /tmp
+   mv /tmp/tern/tern ~/.local/bin/tern
+   chmod +x ~/.local/bin/tern
+   rm -rf /tmp/tern
+   ```
+3. Create `~/.local/share/applications/tern.desktop`:
+   ```ini
+   [Desktop Entry]
+   Name=Tern
+   Comment=A multiplexing terminal
+   Exec=/home/$USER/.local/bin/tern
+   Icon=utilities-terminal
+   Type=Application
+   Categories=System;TerminalEmulator;
+   StartupWMClass=tern
+   Terminal=false
+   ```
+   *(Replace `$USER` with your actual username, then run `update-desktop-database ~/.local/share/applications`.)*
+4. Updating later: overwrite `~/.local/bin/tern` and run `tern restart`.
+
+### 6. Neovim & tmux Plugin Managers
+* **Neovim (`vim-plug`):**
+  ```bash
+  sh -c 'curl -fLo "${XDG_DATA_HOME:-$HOME/.local/share}"/nvim/site/autoload/plug.vim --create-dirs \
+    https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim'
+  ```
+  Then open `nvim` and run `:PlugInstall`.
+* **tmux (`tpm`):**
+  ```bash
+  git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
+  ```
+  Then start `tmux` and press `Ctrl-b` + `I` to install plugins.
+
+### 7. 1Password SSH Agent & Per-Machine Git Signing Key
+* **Passwordless SSH via 1Password:**
+  1. In 1Password: **Settings → Developer → Use the SSH agent** (and **Security → Unlock using system authentication** for fingerprint unlock).
+  2. Save your SSH key as an **SSH Key** item in your Private vault.
+  3. Add to `~/.ssh/config`:
+     ```sshconfig
+     Host *
+       IdentityAgent ~/.1password/agent.sock
+     ```
+* **Per-machine Git commit signing (automated by `./linux/scripts/setup-git-ssh.sh`):**
+  Generates `~/.ssh/git_signing` (Ed25519, labeled with `$(hostname)`), sets `gpg.format=ssh`, `commit.gpgsign=true`, `tag.gpgsign=true`, and prints `~/.ssh/git_signing.pub`. Upload that `.pub` key to **GitHub → Settings → SSH and GPG keys → New SSH key** with **Key type: Signing Key** and the machine hostname as the title. *(Works independently of whether you use HTTPS or SSH for git remotes.)*
