@@ -23,6 +23,9 @@ chmod +x linux/scripts/*.sh
 
 # 5. Dev toolchains: mise + Node LTS, uv, rustup, rbenv + ruby-build, and official Go
 ./linux/scripts/install-toolchains.sh
+
+# 6. Cloud & infra: Docker Engine (+ Compose/Buildx), Terraform, AWS CLI v2 + Session Manager plugin
+./linux/scripts/install-cloud-tools.sh
 ```
 
 > **Note:** After running `apply-gnome-settings.sh`, **log out and log back in** once so GNOME Wayland activates `caps:super` (Caps Lock → Super).
