@@ -1,0 +1,69 @@
+# Ghostty configuration
+# Converted from work/itermsettings/com.googlecode.iterm2.plist (Prism preset)
+
+# Typography (Monaspace Argon NF 13 + texture healing & ss01-ss10 ligatures)
+font-family = "Monaspace Argon NF"
+font-size = 12
+font-feature = +calt
+font-feature = +liga
+font-feature = +ss01
+font-feature = +ss02
+font-feature = +ss03
+font-feature = +ss04
+font-feature = +ss05
+font-feature = +ss06
+font-feature = +ss07
+font-feature = +ss08
+font-feature = +ss09
+font-feature = +ss10
+
+# Window & Transparency (Prism theme extended to titlebar, ~120x40 at 0.8 GNOME text scale, opacity 0.85)
+window-theme = ghostty
+gtk-toolbar-style = flat
+gtk-titlebar-style = tabs
+gtk-wide-tabs = false
+gtk-custom-css = gtk.css
+window-width = 96
+window-height = 35
+window-padding-x = 8
+window-padding-y = 2,0
+window-padding-balance = equal
+background-opacity = 0.85
+background-blur = 20
+
+# Cursor & Terminal Behavior
+cursor-style = block
+cursor-style-blink = false
+bold-is-bright = true
+scrollback-limit = 10000000
+mouse-hide-while-typing = true
+copy-on-select = false
+
+# Prism Color Palette (from iTerm2 Dark/Light profile)
+background = #0b1326
+foreground = #d7e3f4
+cursor-color = #56d5ff
+cursor-text = #0b1326
+selection-background = #1e2c49
+# Note: iTerm2 plist had Selected Text Color = #4b5366; #d7e3f4 keeps selection crisp on #1e2c49
+selection-foreground = #d7e3f4
+
+# Normal ANSI colors (0-7)
+palette = 0=#060c18
+palette = 1=#ff7192
+palette = 2=#71e0b0
+palette = 3=#fad77c
+palette = 4=#47b3ff
+palette = 5=#9da9ff
+palette = 6=#31dcf2
+palette = 7=#b6c4dc
+
+# Bright ANSI colors (8-15)
+palette = 8=#5e6f90
+palette = 9=#ff96ad
+palette = 10=#93ecc7
+palette = 11=#fca76d
+palette = 12=#77caff
+palette = 13=#b8c1ff
+palette = 14=#6ceafb
+palette = 15=#eaf1fb

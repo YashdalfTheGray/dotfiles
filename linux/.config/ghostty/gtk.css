@@ -1,0 +1,101 @@
+/* Ghostty 1.4.0 GTK4/libadwaita Prism theme: slim, always-translucent titlebar + tabs */
+
+/* Override Ghostty's runtime :root CSS variables directly */
+:root {
+  --headerbar-bg-color: rgba(11, 19, 38, 0.85);
+  --headerbar-backdrop-color: rgba(11, 19, 38, 0.85);
+  --window-bg-color: transparent;
+}
+
+window,
+window.background,
+toolbarview,
+toolbarview > .top-bar {
+  background-color: transparent;
+  background-image: none;
+}
+
+/* Ghostty paints the bar on windowhandle using --headerbar-bg-color */
+windowhandle,
+windowhandle:backdrop {
+  background-color: rgba(11, 19, 38, 0.85);
+  background-image: none;
+  box-shadow: none;
+  padding: 0;
+  margin: 0;
+}
+
+.window headerbar,
+headerbar,
+headerbar:backdrop {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  border: none;
+  min-height: 28px;
+  padding: 0 4px;
+  margin: 0;
+}
+
+headerbar > windowhandle > box {
+  min-height: 28px;
+  padding: 0;
+  margin: 0;
+}
+
+/* Shrink inner libadwaita buttons that otherwise force ~46px height */
+headerbar button,
+headerbar menubutton > button,
+headerbar splitbutton,
+headerbar splitbutton > button,
+headerbar windowcontrols button,
+windowhandle button {
+  min-height: 20px;
+  min-width: 20px;
+  padding: 0 4px;
+  margin: 2px 1px;
+}
+
+headerbar tabbar,
+headerbar tabbar:backdrop,
+headerbar tabbar .box,
+headerbar tabbar tabbox {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
+
+tabbar tabbox tab {
+  background-color: transparent;
+  color: #5e6f90;
+  min-height: 20px;
+  padding: 0 8px;
+  margin: 2px;
+  border-radius: 5px;
+  border: none;
+  box-shadow: none;
+}
+
+tabbar tabbox tab:hover {
+  background-color: rgba(30, 44, 73, 0.45);
+  color: #b6c4dc;
+}
+
+tabbar tabbox tab:selected {
+  background-color: rgba(30, 44, 73, 0.85);
+  color: #d7e3f4;
+}
+
+tabbar tabbox tab label {
+  font-size: 12px;
+}
+
+tabbar tabbox tab button {
+  min-height: 16px;
+  min-width: 16px;
+  padding: 0;
+  margin: 0;
+}
