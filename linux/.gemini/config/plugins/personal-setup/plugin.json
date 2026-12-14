@@ -1,0 +1,6 @@
+{
+  "name": "personal-setup",
+  "displayName": "Personal Setup",
+  "version": "1.0.0",
+  "description": "Global instructions, workflows, skills, and subagents ported from dotfiles/work."
+}
