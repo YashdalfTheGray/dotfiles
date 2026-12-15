@@ -1,0 +1,482 @@
+#!/usr/bin/env bash
+# install-tarball: install, update, and remove apps shipped as tarballs or zips,
+# the way a package manager would: unpack into ~/.local/opt, link the binary into
+# ~/.local/bin, and add a desktop entry with an icon so it shows up in GNOME.
+#
+# Usage:
+#   install-tarball install <archive-or-url> [options]
+#   install-tarball update  <name> | --all
+#   install-tarball remove  <name>
+#   install-tarball list
+#   install-tarball sandbox <name> [--print]
+#
+# Run `install-tarball help` for the options.
+
+set -euo pipefail
+
+DATA_HOME=${XDG_DATA_HOME:-$HOME/.local/share}
+# ~/.local/opt isn't in the XDG or UAPI.9 specs (they'd say ~/.local/lib), but
+# it's where this machine already keeps user-installed runtimes.
+OPT_DIR=$HOME/.local/opt
+BIN_DIR=$HOME/.local/bin
+APPS_DIR=$DATA_HOME/applications
+ICON_THEME_DIR=$DATA_HOME/icons/hicolor
+MANIFEST_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/install-tarball
+
+die() { echo "install-tarball: $*" >&2; exit 1; }
+log() { echo "==> $*"; }
+
+usage() {
+  cat <<'EOF'
+Usage:
+  install-tarball install <archive-or-url> [options]
+  install-tarball update  <name> | --all
+  install-tarball remove  <name>
+  install-tarball list
+  install-tarball sandbox <name> [--print]
+
+`sandbox` lets an Electron or Chromium app (VS Code, Slack, Discord, ...) start
+under Ubuntu's AppArmor user-namespace restriction. It writes a profile like the
+one Ubuntu ships for the .deb VS Code to /etc/apparmor.d and loads it, using
+sudo. The profile matches the install path, so it keeps working across updates.
+--print shows the profile without installing it.
+
+Install options:
+  --name NAME           Command and directory name (default: guessed from the archive name)
+  --display-name TEXT   Name shown in the app grid (default: NAME, capitalized)
+  --bin PATH            Executable to run, relative to the app root (default: auto-detect)
+  --icon PATH           Icon file, relative to the app root or absolute (default: auto-detect)
+  --version VERSION     Version to record (default: guessed from the archive name)
+  --wm-class CLASS      StartupWMClass, so the dock groups the window with its icon
+  --categories LIST     Desktop categories (default: Utility;)
+  --sha256 HASH         Refuse to install unless the archive matches this checksum
+  --no-desktop          Skip the desktop entry (for command-line tools)
+  --terminal            Mark the desktop entry as a terminal app
+
+A URL source is remembered, so `update` downloads it again. That's handy for
+stable "latest" links, such as
+https://update.code.visualstudio.com/latest/linux-x64/stable for VS Code.
+EOF
+}
+
+require() {
+  local tool
+  for tool in "$@"; do
+    command -v "$tool" >/dev/null || die "needs '$tool', which isn't installed"
+  done
+}
+
+# "Tern-1.4.2-linux-x86_64.tar.gz" -> "tern": everything before the first
+# version number, architecture, or platform marker.
+guess_name() {
+  local base
+  base=$(basename "$1")
+  base=${base%%.tar*}; base=${base%.zip}; base=${base%.tgz}
+  base=$(sed -E 's/[-_.](v?[0-9]|linux|x86|x64|amd64|arm64|aarch64).*$//I' <<<"$base")
+  tr '[:upper:]' '[:lower:]' <<<"$base"
+}
+
+guess_version() {
+  grep -oE '[0-9]+(\.[0-9]+)+' <<<"$(basename "$1")" | head -n1 || true
+}
+
+# Electron apps record their real version in resources/app/package.json, which
+# beats guessing from archive names like "code-stable-x64-1797317908.tar.gz".
+electron_version() {
+  local package=$1/resources/app/package.json
+  [[ -f $package ]] || return 0
+  sed -nE 's/^\s*"version":\s*"([^"]+)".*/\1/p' "$package" | head -n1
+}
+
+# Downloads a URL into a directory and prints the saved file's path. The
+# server's filename is kept, since "latest" links redirect to a named file.
+download() {
+  local url=$1 dir=$2
+  require curl
+  log "Downloading $url" >&2
+  (cd "$dir" && curl -fL --progress-bar --remote-name --remote-header-name "$url") \
+    || die "download failed: $url"
+  find "$dir" -maxdepth 1 -type f -print -quit
+}
+
+extract() {
+  local archive=$1 dest=$2
+  case $archive in
+    *.zip) require unzip; unzip -q "$archive" -d "$dest" ;;
+    *) tar -xf "$archive" -C "$dest" || die "couldn't unpack $archive (not a tar or zip archive?)" ;;
+  esac
+}
+
+# Most archives wrap everything in one top-level directory; that directory
+# becomes the app root.
+app_root() {
+  local dir=$1 entries
+  mapfile -t entries < <(find "$dir" -mindepth 1 -maxdepth 1)
+  if [[ ${#entries[@]} -eq 1 && -d ${entries[0]} ]]; then
+    echo "${entries[0]}"
+  else
+    echo "$dir"
+  fi
+}
+
+# Picks the executable to link: a file named like the app wins, then the only
+# executable at the top level (the usual app-tarball layout), then the only one
+# a level down. Ambiguity is an error, not a guess.
+detect_bin() {
+  local root=$1 name=$2 candidate candidates=()
+  for candidate in "$root/$name" "$root/bin/$name"; do
+    if [[ -f $candidate && -x $candidate ]]; then
+      echo "${candidate#"$root"/}"
+      return
+    fi
+  done
+  local depth
+  for depth in 1 2; do
+    mapfile -t candidates < <(
+      find "$root" -maxdepth "$depth" -type f -perm -u+x \
+        ! -name '*.so*' ! -name '*.sh' ! -name 'chrome-sandbox' ! -name 'chrome_crashpad_handler' \
+        -printf '%P\n' | sort
+    )
+    [[ ${#candidates[@]} -eq 1 ]] && break
+  done
+  case ${#candidates[@]} in
+    0) die "no executable found; pass --bin" ;;
+    1) echo "${candidates[0]}" ;;
+    *) die "several executables found; pass --bin with one of: ${candidates[*]}" ;;
+  esac
+}
+
+# Finds the app's icon, most specific first: a file named like the app, then the
+# places Linux builds keep their desktop icon, then the largest icon*.png near
+# the top. Bundled plugins and node_modules carry their own icons, so they're
+# skipped; otherwise VS Code would get the Jupyter extension's logo.
+detect_icon() {
+  local root=$1 name=$2 pattern test found
+  for pattern in "*$name*.svg" "*$name*.png" '*/resources/linux/*.png' '*/share/icons/*.png' \
+    '*/share/icons/*.svg' '*/share/pixmaps/*.png'; do
+    # Location patterns match the whole path; name patterns only the filename,
+    # so "*code*" doesn't match every file under a directory called vscode.
+    if [[ $pattern == '*/'* ]]; then test=-ipath; else test=-iname; fi
+    found=$(
+      find "$root" \( -path '*/node_modules' -o -path '*/extensions' -o -path '*/plugins' \) -prune \
+        -o -type f "$test" "$pattern" -printf '%s %P\n' | sort -rn | head -n1 | cut -d' ' -f2-
+    )
+    if [[ -n $found ]]; then
+      echo "$found"
+      return
+    fi
+  done
+  find "$root" -maxdepth 3 \( -path '*/node_modules' -o -path '*/extensions' -o -path '*/plugins' \) -prune \
+    -o -type f -iname 'icon*.png' -printf '%s %P\n' | sort -rn | head -n1 | cut -d' ' -f2-
+}
+
+# Copies the icon into the user's hicolor theme so GNOME can find, size, and
+# cache it by name, and prints that path. Icons the theme can't hold (odd sizes,
+# other formats) print nothing, and the desktop entry points at the file directly.
+install_icon() {
+  local name=$1 source=$2 size dest
+  case ${source,,} in
+    *.svg) dest=$ICON_THEME_DIR/scalable/apps/$name.svg ;;
+    *.png)
+      # A PNG's width is the big-endian 32-bit number at byte 16 of its header.
+      size=$(od -An -tu1 -j16 -N4 "$source" | awk '{ print $1 * 16777216 + $2 * 65536 + $3 * 256 + $4 }')
+      # Only sizes the theme lists in index.theme get looked up.
+      grep -qE "^Directories=(.*,)?${size}x${size}/apps(,|$)" /usr/share/icons/hicolor/index.theme 2>/dev/null \
+        || return 0
+      dest=$ICON_THEME_DIR/${size}x${size}/apps/$name.png
+      ;;
+    *) return 0 ;;
+  esac
+  mkdir -p "$(dirname "$dest")"
+  cp "$source" "$dest"
+  refresh_icon_cache
+  echo "$dest"
+}
+
+# An existing icon-theme.cache hides icons added after it was built.
+refresh_icon_cache() {
+  if [[ -f $ICON_THEME_DIR/icon-theme.cache ]] && command -v gtk-update-icon-cache >/dev/null; then
+    gtk-update-icon-cache -q -f -t "$ICON_THEME_DIR" || true
+  fi
+}
+
+write_desktop_entry() {
+  local name=$1 display_name=$2 exec_path=$3 icon_path=$4 wm_class=$5 categories=$6 terminal=$7
+  mkdir -p "$APPS_DIR"
+  {
+    echo "[Desktop Entry]"
+    echo "Type=Application"
+    echo "Name=$display_name"
+    echo "Exec=\"$exec_path\" %U"
+    [[ -n $icon_path ]] && echo "Icon=$icon_path"
+    [[ -n $wm_class ]] && echo "StartupWMClass=$wm_class"
+    echo "Categories=$categories"
+    echo "Terminal=$terminal"
+    echo "X-Install-Tarball=$name"
+  } >"$APPS_DIR/$name.desktop"
+  command -v update-desktop-database >/dev/null && update-desktop-database -q "$APPS_DIR" || true
+}
+
+write_manifest() {
+  local file=$MANIFEST_DIR/$1.env
+  shift
+  mkdir -p "$MANIFEST_DIR"
+  : >"$file"
+  while [[ $# -gt 0 ]]; do
+    printf '%s=%q\n' "$1" "$2" >>"$file"
+    shift 2
+  done
+}
+
+cmd_install() {
+  [[ $# -ge 1 ]] || die "install needs an archive path or URL"
+  local source=$1; shift
+  local name="" display_name="" bin="" icon="" version="" wm_class=""
+  local categories="Utility;" sha256="" desktop=true terminal=false
+  while [[ $# -gt 0 ]]; do
+    case $1 in
+      --name) name=$2; shift 2 ;;
+      --display-name) display_name=$2; shift 2 ;;
+      --bin) bin=$2; shift 2 ;;
+      --icon) icon=$2; shift 2 ;;
+      --version) version=$2; shift 2 ;;
+      --wm-class) wm_class=$2; shift 2 ;;
+      --categories) categories=$2; shift 2 ;;
+      --sha256) sha256=$2; shift 2 ;;
+      --no-desktop) desktop=false; shift ;;
+      --terminal) terminal=true; shift ;;
+      *) die "unknown option: $1" ;;
+    esac
+  done
+  # Remembered for `update`; a detected icon is re-detected each time instead.
+  local icon_option=$icon
+
+  # Global on purpose: the EXIT trap runs after this function's locals are gone.
+  local archive
+  work=$(mktemp -d)
+  trap 'rm -rf "$work"' EXIT
+
+  if [[ $source =~ ^https?:// ]]; then
+    mkdir "$work/download"
+    archive=$(download "$source" "$work/download")
+  else
+    [[ -f $source ]] || die "no such file: $source"
+    archive=$(realpath "$source")
+    source=$archive
+  fi
+
+  if [[ -n $sha256 ]]; then
+    local actual
+    actual=$(sha256sum "$archive" | cut -d' ' -f1)
+    [[ ${actual,,} == "${sha256,,}" ]] || die "checksum mismatch for $(basename "$archive"): got $actual"
+  fi
+
+  name=${name:-$(guess_name "$archive")}
+  [[ $name =~ ^[a-z0-9][a-z0-9._-]*$ ]] || die "'$name' isn't a usable name; pass --name"
+  display_name=${display_name:-${name^}}
+
+  log "Unpacking $(basename "$archive") as '$name'"
+  mkdir "$work/unpacked"
+  extract "$archive" "$work/unpacked"
+  local root
+  root=$(app_root "$work/unpacked")
+  version=${version:-$(electron_version "$root")}
+  version=${version:-$(guess_version "$archive")}
+
+  bin=${bin:-$(detect_bin "$root" "$name")}
+  [[ -f $root/$bin && -x $root/$bin ]] || die "--bin '$bin' isn't an executable file in the archive"
+
+  # An external icon is copied in so it survives the archive being deleted.
+  if [[ -n $icon && $icon == /* ]]; then
+    [[ -f $icon ]] || die "no such icon: $icon"
+    cp "$icon" "$root/.install-tarball-icon.${icon##*.}"
+    icon=.install-tarball-icon.${icon##*.}
+  elif [[ -z $icon ]]; then
+    icon=$(detect_icon "$root" "$name")
+  fi
+
+  # Swap the new tree in, keeping the old one until the swap succeeds. A
+  # running copy keeps working, since its open files stay valid.
+  local target=$OPT_DIR/$name
+  mkdir -p "$OPT_DIR" "$BIN_DIR"
+  rm -rf "$target.new" "$target.old"
+  mv "$root" "$target.new"
+  [[ -e $target ]] && mv "$target" "$target.old"
+  mv "$target.new" "$target"
+  rm -rf "$target.old"
+
+  ln -sfn "$target/$bin" "$BIN_DIR/$name"
+
+  # Drop the icon a previous install put in the theme; it may be a different
+  # format or no longer wanted.
+  local old_icon=""
+  if [[ -f $MANIFEST_DIR/$name.env ]]; then
+    old_icon=$(source "$MANIFEST_DIR/$name.env" && echo "${THEMED_ICON:-}")
+  fi
+  [[ -n $old_icon ]] && rm -f "$old_icon"
+
+  local themed_icon="" icon_ref=""
+  if $desktop; then
+    if [[ -n $icon ]]; then
+      themed_icon=$(install_icon "$name" "$target/$icon")
+      if [[ -n $themed_icon ]]; then icon_ref=$name; else icon_ref=$target/$icon; fi
+    fi
+    write_desktop_entry "$name" "$display_name" "$BIN_DIR/$name" \
+      "$icon_ref" "$wm_class" "$categories" "$terminal"
+  else
+    rm -f "$APPS_DIR/$name.desktop"
+  fi
+
+  write_manifest "$name" \
+    SOURCE "$source" VERSION "$version" BIN "$bin" ICON "$icon" ICON_OPTION "$icon_option" \
+    THEMED_ICON "$themed_icon" \
+    DISPLAY_NAME "$display_name" WM_CLASS "$wm_class" CATEGORIES "$categories" \
+    DESKTOP "$desktop" TERMINAL "$terminal" INSTALLED_AT "$(date -Iseconds)"
+
+  log "Installed $name ${version:+$version }into $target"
+  echo "    command:  $BIN_DIR/$name -> $bin"
+  $desktop && echo "    desktop:  $APPS_DIR/$name.desktop (icon: ${themed_icon:-${icon:-none found, pass --icon}})"
+
+  # Ubuntu blocks unprivileged user namespaces unless an AppArmor profile allows
+  # them, and Chromium-based apps abort without one. The profile is per path, so
+  # it only needs installing once.
+  if [[ -f $target/chrome-sandbox && ! -f $(apparmor_profile_path "$name") ]]; then
+    echo
+    echo "    Note - this is an Electron app, and Ubuntu won't let it start until it has"
+    echo "    an AppArmor profile. Run this once (it uses sudo; updates don't need it again):"
+    echo "      install-tarball sandbox $name"
+  fi
+}
+
+apparmor_profile_path() {
+  echo "/etc/apparmor.d/install-tarball.$1"
+}
+
+# Mirrors /etc/apparmor.d/code, which Ubuntu ships for the .deb VS Code: an
+# unconfined profile whose only job is granting user namespaces.
+apparmor_profile() {
+  local name=$1 exec_path=$2
+  cat <<EOF
+# Written by install-tarball for $name. Allows the user namespaces Chromium's
+# sandbox needs; otherwise unconfined, like Ubuntu's own profile for VS Code.
+
+abi <abi/4.0>,
+include <tunables/global>
+
+profile install-tarball.$name "$exec_path" flags=(unconfined) {
+  userns,
+
+  include if exists <local/install-tarball.$name>
+}
+EOF
+}
+
+cmd_sandbox() {
+  [[ $# -ge 1 ]] || die "sandbox needs a name"
+  local name=$1 print=false
+  [[ ${2:-} == --print ]] && print=true
+  load_manifest "$name"
+  local profile
+  profile=$(apparmor_profile "$name" "$OPT_DIR/$name/$BIN")
+  if $print; then
+    echo "$profile"
+    return
+  fi
+  require apparmor_parser
+  local path
+  path=$(apparmor_profile_path "$name")
+  log "Writing $path (sudo)"
+  echo "$profile" | sudo tee "$path" >/dev/null
+  sudo apparmor_parser -r "$path"
+  log "Loaded AppArmor profile install-tarball.$name; $name should start now"
+}
+
+load_manifest() {
+  local file=$MANIFEST_DIR/$1.env
+  [[ -f $file ]] || die "'$1' wasn't installed with install-tarball"
+  # shellcheck source=/dev/null
+  source "$file"
+}
+
+cmd_update() {
+  [[ $# -eq 1 ]] || die "update needs a name or --all"
+  if [[ $1 == --all ]]; then
+    local file
+    for file in "$MANIFEST_DIR"/*.env; do
+      [[ -e $file ]] || { echo "Nothing installed yet."; return; }
+      ( cmd_update "$(basename "$file" .env)" ) || echo "install-tarball: update of $(basename "$file" .env) failed, moving on" >&2
+    done
+    return
+  fi
+
+  local name=$1
+  load_manifest "$name"
+  [[ $SOURCE =~ ^https?:// ]] \
+    || die "$name came from a local file; download the new archive and run: install-tarball install <file> --name $name"
+  local args=(--name "$name" --bin "$BIN" --display-name "$DISPLAY_NAME" --categories "$CATEGORIES")
+  if [[ -n ${ICON_OPTION:-} ]]; then
+    if [[ $ICON_OPTION == /* && ! -f $ICON_OPTION ]]; then
+      echo "install-tarball: icon $ICON_OPTION is gone; detecting one instead" >&2
+    else
+      args+=(--icon "$ICON_OPTION")
+    fi
+  fi
+  [[ -n $WM_CLASS ]] && args+=(--wm-class "$WM_CLASS")
+  [[ $DESKTOP == false ]] && args+=(--no-desktop)
+  [[ $TERMINAL == true ]] && args+=(--terminal)
+  cmd_install "$SOURCE" "${args[@]}"
+}
+
+cmd_remove() {
+  [[ $# -eq 1 ]] || die "remove needs a name"
+  local name=$1
+  load_manifest "$name"
+  # Only remove the command link if it still points at this install.
+  if [[ -L $BIN_DIR/$name && $(readlink "$BIN_DIR/$name") == "$OPT_DIR/$name/"* ]]; then
+    rm "$BIN_DIR/$name"
+  fi
+  rm -rf "${OPT_DIR:?}/$name"
+  rm -f "$APPS_DIR/$name.desktop" "$MANIFEST_DIR/$name.env"
+  if [[ -n ${THEMED_ICON:-} ]]; then
+    rm -f "$THEMED_ICON"
+    refresh_icon_cache
+  fi
+  local profile
+  profile=$(apparmor_profile_path "$name")
+  if [[ -f $profile ]]; then
+    log "Removing AppArmor profile $profile (sudo)"
+    sudo apparmor_parser -R "$profile" || true
+    sudo rm -f "$profile"
+  fi
+  command -v update-desktop-database >/dev/null && update-desktop-database -q "$APPS_DIR" || true
+  log "Removed $name"
+}
+
+cmd_list() {
+  local file found=false
+  for file in "$MANIFEST_DIR"/*.env; do
+    [[ -e $file ]] || break
+    found=true
+    (
+      source "$file"
+      printf '%-16s %-12s %s\n' "$(basename "$file" .env)" "${VERSION:--}" "$SOURCE"
+    )
+  done
+  $found || echo "Nothing installed yet."
+}
+
+main() {
+  local command=${1:-help}
+  [[ $# -gt 0 ]] && shift
+  case $command in
+    install) cmd_install "$@" ;;
+    update) cmd_update "$@" ;;
+    remove | uninstall) cmd_remove "$@" ;;
+    list) cmd_list ;;
+    sandbox) cmd_sandbox "$@" ;;
+    help | -h | --help) usage ;;
+    *) usage >&2; exit 1 ;;
+  esac
+}
+
+main "$@"

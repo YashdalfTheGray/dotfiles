@@ -47,6 +47,7 @@ Copy these into `$HOME`:
 | `linux/.config/ghostty/config.ghostty` & `gtk.css` | `~/.config/ghostty/` | Converted from `work/itermsettings/` (Prism theme + Monaspace Argon NF + ligatures + GTK CSS) |
 | `linux/.config/tern/` | `~/.config/tern/` | Tern `settings.json` + custom `themes/prism.css` |
 | `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `prompts/`, and `agents/` |
+| `linux/bin/install-tarball` | `~/bin/install-tarball` | Installs tarball/zip apps into `~/.local/opt` with a `~/.local/bin` link, desktop entry, and icon; `update`, `remove`, and an AppArmor `sandbox` command for Electron apps. Run `install-tarball help` for usage |
 | `linux/.zshrc` | `~/.zshrc` | Ported from `work/.zshrc` for Linux (`wl-copy`/`xclip`, `~/.local/bin`, guarded tool inits) |
 | `linux/.tmux.conf` | `~/.tmux.conf` | Ported from `work/.tmux.conf` |
 | `linux/.config/nvim/init.vim` | `~/.config/nvim/init.vim` | Ported from `work/.config/nvim/init.vim` (Neovim 0.11.3+) |
