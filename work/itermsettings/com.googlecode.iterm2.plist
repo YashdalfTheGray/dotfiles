@@ -4949,7 +4949,7 @@
 			<key>Non-ASCII Anti Aliased</key>
 			<true/>
 			<key>Normal Font</key>
-			<string>MonaspaceArgonNF-Regular 13 {"featureSettings":[{"CTFeatureSelectorIdentifier":16,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":14,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":10,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":20,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":12,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":8,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":2,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":4,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":6,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":18,"CTFeatureTypeIdentifier":35}]}</string>
+			<string>MonaspaceArgonNF-Regular 13 {"featureSettings":[{"CTFeatureSelectorIdentifier":12,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":6,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":8,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":16,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":14,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":4,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":2,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":10,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":20,"CTFeatureTypeIdentifier":35},{"CTFeatureSelectorIdentifier":18,"CTFeatureTypeIdentifier":35}]}</string>
 			<key>Open Toolbelt</key>
 			<false/>
 			<key>Option Key Sends</key>
@@ -5048,6 +5048,8 @@
 			<false/>
 			<key>Shortcut</key>
 			<string></string>
+			<key>Show Rich Tab Content</key>
+			<true/>
 			<key>Show Status Bar</key>
 			<true/>
 			<key>Silence Bell</key>
@@ -5287,6 +5289,35 @@
 			</dict>
 			<key>Sync Title</key>
 			<false/>
+			<key>Tab Content Layout</key>
+			<array>
+				<dict>
+					<key>id</key>
+					<string>builtin.title</string>
+					<key>size</key>
+					<string>regular</string>
+				</dict>
+				<dict>
+					<key>id</key>
+					<string>builtin.directory</string>
+					<key>size</key>
+					<string>small</string>
+				</dict>
+				<dict>
+					<key>id</key>
+					<string>builtin.job</string>
+					<key>size</key>
+					<string>small</string>
+				</dict>
+			</array>
+			<key>Tab Content Lines</key>
+			<dict>
+				<key>builtin.job</key>
+				<dict>
+					<key>secondary</key>
+					<false/>
+				</dict>
+			</dict>
 			<key>Tags</key>
 			<array/>
 			<key>Terminal Type</key>

@@ -48,6 +48,9 @@ Read and follow the installed `investigate` skill for creation, resumption, migr
 
 Always use read-only credentials to inspect cloud infrastructure or check its state. Verify that the credential role or permission scope is read-only before access; a read-only command executed with write-capable credentials does not satisfy this rule. If read-only credentials are unavailable or cannot be verified, stop and ask for them. Do not expose credentials in output or files.
 
+AWS scripts must use the AWS CLI or SDK standard credential provider chain. Support AWS_PROFILE and the other standard credential sources without extra setup. If a script accepts a profile option, use --profile and let an explicit flag take precedence over AWS_PROFILE. Never require a positional profile argument, custom credential variables, or a separate credential loader.
+
+
 Always obtain explicit user approval before any cloud write, regardless of size. Describe the specific change, target environment, expected impact, and rollback or recovery method where applicable. This includes creation, updates, deletion, deployments, configuration changes, permission changes, and commands or tooling with remote write side effects. General permission to implement a feature is not approval for a cloud write. Use separately authorized write credentials only for the approved operation, then return to read-only access for inspection. Approval covers only its stated scope; new writes outside that scope require new approval.
 
 ## Script language selection

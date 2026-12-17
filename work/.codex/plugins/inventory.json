@@ -10,7 +10,7 @@
       "name": "browser",
       "marketplace": "openai-bundled",
       "cached_versions": [
-        "26.1111.21308"
+        "26.1209.41427"
       ],
       "enabled": true
     },
@@ -18,7 +18,7 @@
       "name": "chrome",
       "marketplace": "openai-bundled",
       "cached_versions": [
-        "26.1111.21308"
+        "26.1209.41427"
       ],
       "enabled": true
     },
@@ -26,7 +26,7 @@
       "name": "codex-app-tools",
       "marketplace": "openai-bundled",
       "cached_versions": [
-        "26.1111.21308"
+        "26.1209.41427"
       ],
       "enabled": true
     },
@@ -34,7 +34,15 @@
       "name": "computer-use",
       "marketplace": "openai-bundled",
       "cached_versions": [
-        "1.0.1001895"
+        "1.0.1002408"
+      ],
+      "enabled": true
+    },
+    {
+      "name": "plan",
+      "marketplace": "openai-bundled",
+      "cached_versions": [
+        "0.44.1"
       ],
       "enabled": true
     },
@@ -42,7 +50,7 @@
       "name": "unified-computer-use",
       "marketplace": "openai-bundled",
       "cached_versions": [
-        "26.1111.21308"
+        "26.1209.41427"
       ],
       "enabled": true
     },
@@ -50,7 +58,7 @@
       "name": "visualize",
       "marketplace": "openai-bundled",
       "cached_versions": [
-        "1.0.97"
+        "1.0.132"
       ],
       "enabled": true
     },
@@ -58,7 +66,7 @@
       "name": "documents",
       "marketplace": "openai-primary-runtime",
       "cached_versions": [
-        "26.1116.12010"
+        "26.1123.11515"
       ],
       "enabled": true
     },
@@ -66,7 +74,7 @@
       "name": "pdf",
       "marketplace": "openai-primary-runtime",
       "cached_versions": [
-        "26.1116.12010"
+        "26.1123.11515"
       ],
       "enabled": true
     },
@@ -74,7 +82,7 @@
       "name": "presentations",
       "marketplace": "openai-primary-runtime",
       "cached_versions": [
-        "26.1116.12010"
+        "26.1123.11515"
       ],
       "enabled": true
     },
@@ -82,7 +90,7 @@
       "name": "spreadsheets",
       "marketplace": "openai-primary-runtime",
       "cached_versions": [
-        "26.1116.12010"
+        "26.1123.11515"
       ],
       "enabled": true
     },
@@ -90,7 +98,7 @@
       "name": "template-creator",
       "marketplace": "openai-primary-runtime",
       "cached_versions": [
-        "26.1116.12010"
+        "26.1123.11515"
       ],
       "enabled": true
     }
@@ -127,7 +135,7 @@
       "name": "google-drive",
       "marketplace": "openai-curated-remote",
       "cached_versions": [
-        "0.1.27"
+        "0.1.32"
       ],
       "enabled": null,
       "install_marker_present": true
@@ -163,7 +171,7 @@
       "name": "pages",
       "marketplace": "openai-curated-remote",
       "cached_versions": [
-        "0.1.26"
+        "0.1.50"
       ],
       "enabled": null,
       "install_marker_present": true
@@ -181,7 +189,7 @@
       "name": "plugin-management",
       "marketplace": "openai-curated-remote",
       "cached_versions": [
-        "0.1.0"
+        "0.1.2-proactive.1"
       ],
       "enabled": null,
       "install_marker_present": true
@@ -190,7 +198,7 @@
       "name": "sites",
       "marketplace": "openai-curated-remote",
       "cached_versions": [
-        "1.1.7"
+        "1.2.9"
       ],
       "enabled": null,
       "install_marker_present": true
@@ -208,7 +216,7 @@
       "name": "visualize",
       "marketplace": "openai-curated-remote",
       "cached_versions": [
-        "1.0.109"
+        "1.1.1"
       ],
       "enabled": null,
       "install_marker_present": true
@@ -217,7 +225,7 @@
       "name": "work-pets",
       "marketplace": "openai-curated-remote",
       "cached_versions": [
-        "0.1.6"
+        "0.1.10"
       ],
       "enabled": null,
       "install_marker_present": true

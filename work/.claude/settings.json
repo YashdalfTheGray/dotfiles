@@ -5,6 +5,12 @@
       "~/Documents/investigations"
     ]
   },
+  "model": "opus",
+  "deniedMcpServers": [
+    {
+      "serverName": "claude.ai Datadog"
+    }
+  ],
   "hooks": {
     "Notification": [
       {
@@ -107,9 +113,15 @@
       }
     ]
   },
-  "theme": "auto",
   "enabledPlugins": {
     "ruby-lsp@claude-plugins-official": true,
     "typescript-lsp@claude-plugins-official": true
-  }
+  },
+  "modelSettings": {
+    "claude-opus-5-5": {
+      "effortLevel": "medium"
+    }
+  },
+  "theme": "auto",
+  "agentPushNotifEnabled": true
 }

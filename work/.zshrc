@@ -282,6 +282,7 @@ alias weather="curl http://v2.wttr.in/"
 alias dadjoke="curl -H 'Accept: text/plain' https://icanhazdadjoke.com"
 
 alias sourcream="source ~/.zshrc"
+alias interviews-in-code="code ~/Documents/interviews"
 alias sloc="git ls-files | xargs wc -l"
 alias gcurl="curl-from-github-and-save"
 alias jqcurl="curl-pipe-to-jq"

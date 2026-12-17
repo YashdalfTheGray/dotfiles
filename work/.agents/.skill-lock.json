@@ -141,5 +141,8 @@
       "skillPath": "skills/cloud/google-cloud-storage-basics/SKILL.md",
       "skillFolderHash": "9aae81a6bb00935882f74a871c1d9b59ea29fce7"
     }
+  },
+  "dismissed": {
+    "findSkillsPrompt": true
   }
 }

@@ -1,4 +1,5 @@
-model = "gpt-6.2-astra"
+project_doc_max_bytes = 65536
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 
 [sandbox_workspace_write]
@@ -10,6 +11,10 @@ conversationDetailMode = "STEPS_COMMANDS"
 ambient-suggestions-enabled = true
 toys-confetti-enabled = true
 appearanceDarkCodeThemeId = "github"
+open-link-in-target-preference = "external-browser"
+open-local-url-in-target-preference = "external-browser"
+browser-show-full-url = true
+selected-avatar-id = "pet_6b1a185a1ea081918c25e11419110b35"
 
 [desktop.appearanceDarkChromeTheme]
 accent = "#1f6feb"
@@ -65,9 +70,17 @@ enabled = true
 [plugins."chrome@openai-bundled"]
 enabled = true
 
+[plugins."plan@openai-bundled"]
+enabled = true
+
+[mcp_servers.aws-mcp]
+command = "uvx"
+args = ["mcp-proxy-for-aws@latest", "https://aws-mcp.us-east-1.api.aws/mcp", "--metadata", "INSTALL_SOURCE=aws-cli"]
+
 [tui]
 screen_reader_detection_done = true
 pet = "codex"
+sidebar_width_percent = 31
 
 [tui.model_availability_nux]
 "gpt-6.1-sol" = 4

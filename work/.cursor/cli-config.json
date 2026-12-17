@@ -1,4 +1,10 @@
 {
+  "permissions": {
+    "allow": [
+      "Shell(ls)"
+    ],
+    "deny": []
+  },
   "version": 1,
   "editor": {
     "vimMode": false
@@ -12,44 +18,54 @@
   },
   "notifications": true,
   "hints": true,
+  "modelSlashCommands": true,
   "steering": true,
   "rewind": true,
   "model": {
-    "modelId": "default",
-    "displayModelId": "auto",
-    "displayName": "Auto",
-    "displayNameShort": "Auto",
-    "aliases": [
-      "auto"
-    ],
+    "modelId": "composer-2.5",
+    "displayModelId": "composer-2.5",
+    "displayName": "Composer 2.5 Fast",
+    "displayNameShort": "Composer 2.5 Fast",
+    "aliases": [],
     "maxMode": false
   },
+  "hasChangedDefaultModel": true,
+  "maxMode": false,
   "modelParameters": {
-    "default": []
+    "default": [],
+    "composer-2.5": [
+      {
+        "id": "fast",
+        "value": "true"
+      }
+    ]
   },
   "selectedModel": {
-    "modelId": "default",
-    "parameters": []
+    "modelId": "composer-2.5",
+    "parameters": [
+      {
+        "id": "fast",
+        "value": "true"
+      }
+    ]
   },
+  "modelSelectionHistory": [
+    "composer-2.5",
+    "default"
+  ],
   "exploreSubagentModel": "default",
+  "network": {
+    "useHttp1ForAgent": false
+  },
   "approvalMode": "allowlist",
   "autoAcceptWebSearch": false,
   "sandbox": {
     "mode": "disabled",
     "networkAccess": "user_config_with_defaults"
   },
+  "runEverythingSettingsPromptStreak": 0,
   "attribution": {
     "attributeCommitsToAgent": true,
     "attributePRsToAgent": true
-  },
-  "permissions": {
-    "allow": [
-      "Shell(ls)"
-    ],
-    "deny": []
-  },
-  "network": {
-    "useHttp1ForAgent": false
-  },
-  "modelSlashCommands": true
+  }
 }

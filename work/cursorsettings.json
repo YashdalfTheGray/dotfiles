@@ -16,4 +16,5 @@
   "datadog.codeSecurity.notification.suppressOnboarding": true,
   "js/ts.tsserver.maxMemory": 6144,
   "js/ts.experimental.useTsgo": true,
+  "cursor.composer.queueMessageDefaultBehavior": "steer",
 }
