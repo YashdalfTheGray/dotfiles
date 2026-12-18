@@ -24,3 +24,7 @@ compaction:
 retry:
   maxRetries: 4
   maxDelayMs: 60000
+workspace:
+  additionalDirectories:
+    - /Users/yash/Documents/designs
+    - /Users/yash/Documents/investigations

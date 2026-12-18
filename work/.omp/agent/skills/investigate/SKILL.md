@@ -9,7 +9,7 @@ The main coordinator owns the investigation directory, its README.md report and 
 
 ## Start or resume
 
-At the start of a new investigation, confirm `~/Documents/investigations` is an allowed working directory (start omp with `--add-dir ~/Documents/investigations` or launch it from that directory). A shell `cd` alone does not grant access. Confirm the destination is permitted and writable before creating the record. If access is unavailable, ask the user to open that directory or grant access through the host; stop file writes and do not claim findings have been saved.
+At the start of a new investigation, confirm `~/Documents/investigations` is an allowed working directory (it is listed in `workspace.additionalDirectories` in `~/.omp/agent/config.yml`, or start omp with `--add-dir ~/Documents/investigations`). A shell `cd` alone does not grant access. Confirm the destination is permitted and writable before creating the record. If access is unavailable, ask the user to open that directory or grant access through the host; stop file writes and do not claim findings have been saved.
 
 For a new investigation, create `~/Documents/investigations/YYYYMMDD-three-descriptive-words/`, using the actual UTC start date and exactly three lowercase descriptive words separated by hyphens. The report and permanent worklog live together in `README.md` inside that directory. For example: `~/Documents/investigations/20261030-lambda-checkout-timeouts/README.md`. Check for collisions before creating the directory; never overwrite or reuse an unrelated investigation. Follow the user's naming rules when an alternate name is needed.
 

@@ -19,6 +19,8 @@ Review one pull request and return the writeup in the conversation. Use the mode
 
 Work out the owner and repository from the PR URL, a `owner/repo#123` reference, or the current directory. Ask if the PR number is ambiguous. Follow the global remote-source rules for GitHub access and use only read operations: PR metadata, the diff, the base (target) and head branches, and existing review threads.
 
+This skill is the installed GitHub source skill for those rules. It authorizes only the read-only `gh` commands listed below, not any other CLI, API, or connector access.
+
 The `gh` CLI is the easiest way to get these. Some read-only commands are listed below.
 
 | Command | What it gives you |
