@@ -1,0 +1,11 @@
+{
+	"mcpServers": {
+		"cloudflare": {
+			"type": "http",
+			"url": "https://mcp.cloudflare.com/mcp",
+			"headers": {
+				"Authorization": "!printf 'Bearer %s' \"$(cat ~/.config/cloudflare/readonly-token)\""
+			}
+		}
+	}
+}

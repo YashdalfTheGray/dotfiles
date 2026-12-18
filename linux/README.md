@@ -46,7 +46,7 @@ Copy these into `$HOME`:
 | --- | --- | --- |
 | `linux/.config/ghostty/config.ghostty` & `gtk.css` | `~/.config/ghostty/` | Converted from `work/itermsettings/` (Prism theme + Monaspace Argon NF + ligatures + GTK CSS) |
 | `linux/.config/tern/` | `~/.config/tern/` | Tern `settings.json` + custom `themes/prism.css` |
-| `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `prompts/`, and `agents/` |
+| `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `mcp.json` (read-only Cloudflare MCP server, see step 8), `prompts/`, and `agents/` |
 | `linux/bin/install-tarball` | `~/bin/install-tarball` | Installs tarball/zip apps into `~/.local/opt` with a `~/.local/bin` link, desktop entry, and icon; `update`, `remove`, and an AppArmor `sandbox` command for Electron apps. Run `install-tarball help` for usage |
 | `linux/.zshrc` | `~/.zshrc` | Ported from `work/.zshrc` for Linux (`wl-copy`/`xclip`, `~/.local/bin`, guarded tool inits) |
 | `linux/.tmux.conf` | `~/.tmux.conf` | Ported from `work/.tmux.conf` |
@@ -173,3 +173,16 @@ After installing the extensions, run `./linux/scripts/apply-gnome-settings.sh` (
      ```
 * **Per-machine Git commit signing (automated by `./linux/scripts/setup-git-ssh.sh`):**
   Generates `~/.ssh/git_signing` (Ed25519, labeled with `$(hostname)`), sets `gpg.format=ssh`, `commit.gpgsign=true`, `tag.gpgsign=true`, and prints `~/.ssh/git_signing.pub`. Upload that `.pub` key to **GitHub → Settings → SSH and GPG keys → New SSH key** with **Key type: Signing Key** and the machine hostname as the title. *(Works independently of whether you use HTTPS or SSH for git remotes.)*
+
+### 8. Read-Only Cloudflare Token for Agents
+`~/.omp/agent/mcp.json` connects omp to Cloudflare's MCP server with a read-only API token. The token is not in this repo. omp reads it from `~/.config/cloudflare/readonly-token` each time it connects, and leaves the server out of the session if the file is missing.
+
+* **Token:** stored in 1Password as `op://Private/Cloudflare/API Token - agent-readonly`. It has only Read permissions, including **User → User Details → Read**, which the MCP server needs to identify the account.
+* **Copy it to the machine** from any computer with the 1Password CLI. The token never shows on screen or in shell history:
+  ```bash
+  op read 'op://Private/Cloudflare/API Token - agent-readonly' \
+    | ssh <machine> 'umask 077 && mkdir -p ~/.config/cloudflare && cat > ~/.config/cloudflare/readonly-token'
+  ```
+  On the machine itself, run `op read ... > ~/.config/cloudflare/readonly-token` under `umask 077` instead.
+* Run the same command again after you rotate the token. `mcp.json` does not change.
+* Agents must not use the `cf` CLI or Wrangler. The `cf` CLI is for your own writes. See "Cloudflare access" in `AGENTS.md`.

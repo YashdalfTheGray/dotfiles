@@ -37,6 +37,10 @@ Collect the decisions you need from the user before sending work out for review,
 
 Do not claim that an agent reviewed work unless it actually did. Report which reviews and checks ran, their outcomes, and remaining risks. If a configured role is unavailable or delegation is disabled, state that limitation and ask before substituting another model or bypassing a required review. Agent instructions provide workflow guidance; they are not an enforced CI gate.
 
+## Cloudflare access
+
+Agents inspect Cloudflare only through the Cloudflare MCP server, mounted with the owner's read-only API token from `~/.config/cloudflare/readonly-token`. The owner copies it from 1Password (`op://Private/Cloudflare/API Token - agent-readonly`). Never print the token. Do not use the `cf` CLI, Wrangler, or any other Cloudflare credential, even for reads. The `cf` CLI belongs to the owner for writes. If the read-only token lacks a permission, tell the owner which permission is missing. Do not ask for a broader token.
+
 ## Scout role
 
 Use the bundled `scout` agent (Gemini 4 Hydrogen, high) as the researcher role for focused questions about existing code. The designer sends specific questions through the main coordinating agent. The scout traces relevant paths and reports cited file paths, symbols, and line numbers, plus the inspected revision, facts, inferences, and unknowns. Pass the findings back to the designer. Research is read-only and does not replace design or adversarial review. Reuse the scout thread for related questions, but recheck the revision and relevant working-tree files before relying on prior findings. Avoid a whole-repository survey when targeted inspection is enough. If scout cannot resolve a complex question, obtain the user's approval before substituting Gemini 4 Neon at medium effort.
