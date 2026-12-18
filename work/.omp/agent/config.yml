@@ -1,0 +1,26 @@
+modelRoles:
+  default: anthropic/claude-opus-5-5
+  designer: anthropic/claude-opus-5-5:medium
+  operator: anthropic/claude-opus-5-5:medium
+  code_writer: anthropic/claude-sonnet-5-5:high
+  maintainability_reviewer: anthropic/claude-sonnet-5-5:high
+  scout: anthropic/claude-haiku-5-5:high
+  adversarial_reviewer: openai-codex/gpt-6.3-astra:high
+  infrastructure: openai-codex/gpt-6.3-astra:medium
+  investigator: openai-codex/gpt-6.2-sol:high
+setupVersion: 3
+task:
+  agentModelOverrides:
+    scout: "@scout"
+compaction:
+  methodOrder:
+    - snapcompact
+    - remote
+    - handoff
+    - spotlight
+    - shake
+    - smolscan
+    - soft
+retry:
+  maxRetries: 4
+  maxDelayMs: 60000
