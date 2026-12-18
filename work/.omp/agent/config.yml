@@ -12,6 +12,12 @@ setupVersion: 3
 task:
   agentModelOverrides:
     scout: "@scout"
+prewalk:
+  auto: suggest
+snapcompact:
+  shape: auto
+  systemPrompt: agents-md
+  toolResults: true
 compaction:
   methodOrder:
     - snapcompact
