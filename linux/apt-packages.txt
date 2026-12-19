@@ -3,6 +3,7 @@
 gnome-tweaks
 gnome-shell-extension-manager
 dconf-editor
+flatpak
 
 # Framework 13 / hardware & firmware
 fprintd

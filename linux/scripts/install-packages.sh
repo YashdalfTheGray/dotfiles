@@ -17,4 +17,10 @@ sudo snap install steam
 sudo snap install discord
 sudo snap install slack
 
+echo "==> Installing flatpaks..."
+sudo flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+sudo flatpak install -y --noninteractive flathub \
+  io.github.kolunmi.Bazaar \
+  com.bambulab.BambuStudio
+
 echo "==> Done! See linux/README.md for third-party apt repos (1Password, Chrome, VS Code, Claude Desktop, ChatGPT)."

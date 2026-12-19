@@ -7,14 +7,54 @@
     "trail": "sparks"
   },
   "link_target": "Browser",
-  "font_size": 12,
-  "ui_font_size": 12,
+  "font_size": 11,
+  "ui_font_size": 11,
   "font_family": "Monaspace Argon NF",
   "font_family_bold": "Monaspace Argon NF",
   "font_family_italic": "Monaspace Argon NF",
   "font_family_bold_italic": "Monaspace Argon NF",
   "ui_font": "Inter",
   "code_font": "Monaspace Argon NF",
+  "widgets": [
+    {
+      "id": "spacer"
+    },
+    {
+      "id": "clock"
+    },
+    {
+      "id": "cpu"
+    },
+    {
+      "id": "memory"
+    },
+    {
+      "id": "gpu",
+      "style": "history"
+    },
+    {
+      "id": "network"
+    },
+    {
+      "id": "load"
+    },
+    {
+      "id": "usage:anthropic",
+      "style": "bar"
+    },
+    {
+      "id": "usage:openai-codex",
+      "style": "bar"
+    },
+    {
+      "id": "usage:antigravity-acp-provider",
+      "style": "bar"
+    },
+    {
+      "id": "spacer"
+    }
+  ],
+  "widget_look": "pills",
   "opacity": 70,
   "blur": 52,
   "density": "Islands",
