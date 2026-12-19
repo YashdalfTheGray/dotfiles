@@ -1,4 +1,4 @@
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "medium"
 
 [sandbox_workspace_write]
@@ -20,8 +20,8 @@ opaqueWindows = true
 surface = "#0d1117"
 
 [desktop.appearanceDarkChromeTheme.fonts]
-code = '"Geist Mono", ui-monospace, "SFMono-Regular"'
-ui = "Geist, Inter"
+code = '"Monaspace Argon NF"'
+ui = '"Inter"'
 
 [desktop.appearanceDarkChromeTheme.semanticColors]
 diffAdded = "#3fb950"
