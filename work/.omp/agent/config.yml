@@ -34,3 +34,15 @@ workspace:
   additionalDirectories:
     - /Users/yash/Documents/designs
     - /Users/yash/Documents/investigations
+memory:
+  backend: local
+autolearn:
+  enabled: true
+github:
+  enabled: true
+dev:
+  autoqaConsent: denied
+models:
+  noSpotlight: true
+secrets:
+  enabled: on

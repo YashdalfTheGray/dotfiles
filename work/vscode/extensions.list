@@ -1,4 +1,4 @@
-anthropic.claude-code	2.1.348
+anthropic.claude-code	2.1.352
 datadog.datadog-vscode	2.40.0
 dbaeumer.vscode-eslint	3.0.34
 eamodio.gitlens	19.8.0
@@ -7,7 +7,7 @@ enkia.tokyo-night	1.1.2
 esbenp.prettier-vscode	12.4.0
 github.vscode-github-actions	0.32.3
 github.vscode-pull-request-github	0.188.0
-golang.go	0.58.0
+golang.go	0.60.0
 hashicorp.terraform	2.40.1
 liviuschera.noctis	10.43.3
 llvm-vs-code-extensions.lldb-dap	0.4.1
@@ -23,7 +23,7 @@ ms-vscode-remote.remote-containers	0.491.0
 ms-vscode-remote.remote-ssh	0.128.0
 ms-vscode-remote.remote-ssh-edit	0.87.0
 ms-vscode.remote-explorer	0.5.0
-openai.chatgpt	26.1212.42035
+openai.chatgpt	26.1215.22330
 openai.codex-audio	26.1212.42035
 shopify.ruby-extensions-pack	0.1.14
 shopify.ruby-lsp	0.10.9
