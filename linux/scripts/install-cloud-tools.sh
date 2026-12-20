@@ -34,7 +34,19 @@ Architectures: ${ARCH}
 Signed-By: /etc/apt/keyrings/hashicorp.gpg
 EOF
 
-echo "==> Installing Docker Engine (+ Compose/Buildx) and Terraform..."
+echo "==> Adding Tailscale official apt repo ($CODENAME)..."
+# Tailscale publishes the key already dearmored, so it goes straight into the keyring.
+curl -fsSL "https://pkgs.tailscale.com/stable/ubuntu/${CODENAME}.noarmor.gpg" | sudo tee /etc/apt/keyrings/tailscale.gpg >/dev/null
+sudo chmod a+r /etc/apt/keyrings/tailscale.gpg
+cat <<EOF | sudo tee /etc/apt/sources.list.d/tailscale.sources >/dev/null
+Types: deb
+URIs: https://pkgs.tailscale.com/stable/ubuntu
+Suites: ${CODENAME}
+Components: main
+Signed-By: /etc/apt/keyrings/tailscale.gpg
+EOF
+
+echo "==> Installing Docker Engine (+ Compose/Buildx), Terraform, and Tailscale..."
 sudo apt update
 sudo apt install -y \
   docker-ce \
@@ -42,7 +54,14 @@ sudo apt install -y \
   containerd.io \
   docker-buildx-plugin \
   docker-compose-plugin \
-  terraform
+  terraform \
+  tailscale
+
+echo "==> Enabling the Tailscale tray icon at login..."
+# Runs as you, not root: it writes an autostart entry to ~/.config/autostart.
+# Tailscale recommends the freedesktop autostart over its systemd unit, which
+# can start before the GNOME session bus and exit (tailscale/tailscale#20311).
+tailscale configure systray --enable-startup=freedesktop
 
 echo "==> Adding $USER to the docker group..."
 sudo usermod -aG docker "$USER"
@@ -60,7 +79,9 @@ echo "==> Done! Versions:"
 docker --version
 docker compose version
 terraform version | head -n 1
+tailscale version | head -n 1
 aws --version
 session-manager-plugin --version
 echo ""
 echo "Note: Log out and log back in (or run 'newgrp docker') so you can run 'docker' without sudo."
+echo "Note: Run 'sudo tailscale up --operator=\$USER' to log this machine into your tailnet."

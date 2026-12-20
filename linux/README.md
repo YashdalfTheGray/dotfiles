@@ -18,7 +18,7 @@ chmod +x linux/scripts/*.sh
 # 3. Fonts: Inter v4.1 + Monaspace Nerd Fonts v1.400
 ./linux/scripts/install-fonts.sh
 
-# 4. GNOME Shell extensions (Auto Move Windows, Blur my Shell, Just Perfection, Deperto)
+# 4. GNOME Shell extensions (Auto Move Windows, Blur my Shell, Just Perfection, Deperto, Top Bar Organizer)
 ./linux/scripts/install-gnome-extensions.sh
 
 # 5. GNOME Tweaks, Caps Lock -> Super, 3 fixed workspaces, dock, & extension dconf settings
@@ -30,7 +30,7 @@ chmod +x linux/scripts/*.sh
 # 7. Dev toolchains & AI CLIs: mise + Node LTS, uv, rustup, rbenv + ruby-build, official Go, Codex, Claude Code, Antigravity CLI
 ./linux/scripts/install-toolchains.sh
 
-# 8. Cloud & infra: Docker Engine (+ Compose/Buildx), Terraform, AWS CLI v2 + Session Manager plugin
+# 8. Cloud & infra: Docker Engine (+ Compose/Buildx), Terraform, Tailscale, AWS CLI v2 + Session Manager plugin
 ./linux/scripts/install-cloud-tools.sh
 ```
 
@@ -87,9 +87,12 @@ Automated by `./linux/scripts/install-gnome-extensions.sh` (or install via **Ext
 | **Blur my Shell** | `blur-my-shell@aunetx` | Translucent/blurred top panel and Ubuntu Dock |
 | **Just Perfection** | `just-perfection-desktop@just-perfection` | GNOME UI polish & spacing |
 | **Deperto** | `deperto@dennisguim.com` | Smooth desktop zoom via scroll |
+| **Top Bar Organizer** | `top-bar-organizer@julian.gse.jsts.xyz` | Fixed order for top bar icons, including tray icons like Tern and Tailscale |
 | **Date Menu Formatter** *(optional)* | — | Custom `yyyy/MM/dd HH:mm` format in the top bar |
 
 After installing the extensions, run `./linux/scripts/apply-gnome-settings.sh` (or `dconf load /org/gnome/shell/extensions/ < linux/dconf/gnome-extensions.ini`) to restore all extension rules and sliders.
+
+* **Note** - The top bar icon order lives in the `[top-bar-organizer]` section of `linux/dconf/gnome-extensions.ini`. After you rearrange icons in its settings, run `dconf dump /org/gnome/shell/extensions/top-bar-organizer/` and paste the keys over that section so the next machine gets the same order.
 
 ### 3. Framework Laptop 13 Fingerprint Reader
 1. Update firmware and reboot if a fingerprint firmware update is installed:
@@ -186,3 +189,15 @@ After installing the extensions, run `./linux/scripts/apply-gnome-settings.sh` (
   On the machine itself, run `op read ... > ~/.config/cloudflare/readonly-token` under `umask 077` instead.
 * Run the same command again after you rotate the token. `mcp.json` does not change.
 * Agents must not use the `cf` CLI or Wrangler. The `cf` CLI is for your own writes. See "Cloudflare access" in `AGENTS.md`.
+
+### 9. Tailscale Login & Tray Icon
+`./linux/scripts/install-cloud-tools.sh` installs `tailscale` from Tailscale's official apt repo (`https://pkgs.tailscale.com/stable/ubuntu`, added as `/etc/apt/sources.list.d/tailscale.sources`), and the `tailscaled` service starts on its own. Joining your tailnet needs a browser, so that part is manual:
+
+```bash
+sudo tailscale up --operator=$USER
+```
+
+It prints a login URL; open it and sign in. `--operator=$USER` lets you run `tailscale` commands afterwards without `sudo`. Run `tailscale status` to confirm the machine shows up.
+
+* **Top bar icon:** the script also runs `tailscale configure systray --enable-startup=freedesktop`, which adds a login autostart entry for Tailscale's own tray app (`tailscale systray`, in beta). It shows in the GNOME top bar through Ubuntu's built-in AppIndicator extension (`ubuntu-appindicators@ubuntu.com`, enabled by default), with connect/disconnect, exit nodes, and account switching. It needs the `--operator=$USER` from the login step. To show it without logging out, run `tailscale systray &disown`.
+* **Note** - Don't use `--enable-startup=systemd` instead. Its user unit can start before the GNOME session bus is up and exit, so the icon never appears ([tailscale/tailscale#20311](https://github.com/tailscale/tailscale/issues/20311)).

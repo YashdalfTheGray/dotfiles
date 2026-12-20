@@ -10,6 +10,7 @@ EXTENSIONS=(
   "blur-my-shell@aunetx"
   "just-perfection-desktop@just-perfection"
   "deperto@dennisguim.com"
+  "top-bar-organizer@julian.gse.jsts.xyz"
 )
 
 echo "==> Installing GNOME Shell extensions for GNOME $SHELL_VERSION..."
