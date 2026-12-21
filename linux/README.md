@@ -56,6 +56,11 @@ Copy these into `$HOME`:
 | `linux/bin/ambient-kbd-backlight` | `~/bin/ambient-kbd-backlight` | Sets the keyboard backlight from the ambient light sensor (60% below 10 lux, 30% below 80 lux, off above that) |
 | `linux/.config/systemd/user/ambient-kbd-backlight.service` | `~/.config/systemd/user/` | Runs `ambient-kbd-backlight` with the desktop session. See step 10 |
 | `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/input/mic-cleanup.json` | same path under `~` | EasyEffects mic preset: DeepFilterNet noise removal, then a compressor and a limiter. See step 11 |
+| `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/output/` & `irs/` | same paths under `~` | Framework's official FW13 speaker preset (`fw13-easy-effects.json` plus its impulse response) and an empty `flat` preset, from [FrameworkComputer/linux-docs](https://github.com/FrameworkComputer/linux-docs/tree/main/easy-effects) at `e5289ec` |
+| `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/autoload/output/` | same path under `~` | Loads the speaker preset whenever the built-in speakers (`HiFi__Speaker__sink`, route `Speaker`) are the output |
+| `linux/bin/proton-vpn-autoconnect` | `~/bin/proton-vpn-autoconnect` | Connects Proton VPN on any network that isn't home and disconnects it at home. See step 12 |
+| `linux/.config/systemd/user/proton-vpn-autoconnect.service` | `~/.config/systemd/user/` | Runs `proton-vpn-autoconnect` with the desktop session. See step 12 |
+| `linux/.config/proton-vpn-autoconnect/home-networks.example` | `~/.config/proton-vpn-autoconnect/home-networks` | Your home Wi-Fi names. The real file is gitignored, since SSIDs can be looked up on wardriving maps |
 | `linux/.config/autostart/com.github.wwmm.easyeffects.desktop` | `~/.config/autostart/` | Starts EasyEffects hidden in service mode at login so the mic preset applies to every app |
 | `linux/.zshrc` | `~/.zshrc` | Ported from `work/.zshrc` for Linux (`wl-copy`/`xclip`, `~/.local/bin`, guarded tool inits) |
 | `linux/.tmux.conf` | `~/.tmux.conf` | Ported from `work/.tmux.conf` |
@@ -227,14 +232,22 @@ systemctl --user enable --now game-touchpad.service display-font-smoothing.servi
 ### 11. Mic Cleanup & Audio Patch Bay (EasyEffects + qpwgraph)
 `./linux/scripts/install-packages.sh` installs both from Flathub. EasyEffects puts a virtual `Easy Effects Source` in front of the default mic, so anything recording from the default input gets the cleaned-up audio.
 
-1. Copy `mic-cleanup.json` and the autostart entry into place (see the table above).
-1. Start EasyEffects once and load the preset. It remembers the preset across restarts, so you only do this once:
-
-   ```bash
-   flatpak run com.github.wwmm.easyeffects --service-mode --hide-window &disown
-   flatpak run com.github.wwmm.easyeffects -l mic-cleanup
-   ```
+1. Copy the EasyEffects presets, impulse response, autoload rule, and autostart entry into place (see the table above).
+1. Run `./linux/scripts/apply-easyeffects-settings.sh`. It turns on the `flat` fallback so the speaker EQ doesn't follow you onto headphones, HDMI, or Bluetooth, then starts EasyEffects in the background and loads `mic-cleanup`. EasyEffects remembers both across restarts, so you only do this once.
 
 1. Open **qpwgraph** to see the whole PipeWire graph and drag cables between apps and devices, for example to route one app's output into another app's input.
 
 * **Note** - EasyEffects processes whatever mic is the default input. On this laptop that's the headset jack's mic, not the built-in digital mic, unless you switch it in Settings → Sound.
+* **Speakers:** the autoload rule is tied to this laptop's device name. On a different machine, pick the speakers in EasyEffects' Output page and set the autoload preset there instead.
+
+### 12. Proton VPN Away From Home
+`./linux/scripts/install-desktop-apps.sh` adds Proton's apt repo (checksum-pinned) and installs `proton-vpn-gnome-desktop`, which includes both the GUI app and the `protonvpn` CLI. They can't run at the same time, and the watcher uses the CLI, so leave the GUI app closed.
+
+1. Sign in once with `protonvpn signin <username>`. It asks for your password and keeps the session in your keyring.
+1. Copy `home-networks.example` to `~/.config/proton-vpn-autoconnect/home-networks` and list your home Wi-Fi names, one per line. Case doesn't matter.
+1. Enable the watcher with `systemctl --user enable --now proton-vpn-autoconnect.service`.
+
+* A network only counts as home if it's on your list **and** uses a Wi-Fi password or certificates (WPA/WPA2/WPA3). An open or OWE network that borrows a home name still gets the VPN. Wired connections always count as away.
+* It only acts when you move between home and away, so connecting or disconnecting by hand sticks until you change networks. On a public network it waits for full connectivity first, so captive portal sign-in pages still work. Failed connects retry with backoff (30 seconds, up to 5 minutes).
+* **Note** - This is autoconnect, not leak protection. Traffic goes out normally before you log in, while the VPN is connecting, behind a captive portal, and if the tunnel drops. Turn on Proton's kill switch (`protonvpn config`) if you need that, and expect it to get in the way of captive portals.
+* Check what it's doing with `journalctl --user -u proton-vpn-autoconnect -f`.

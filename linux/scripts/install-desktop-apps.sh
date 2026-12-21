@@ -34,9 +34,16 @@ Architectures: amd64,arm64,armhf
 Signed-By: /usr/share/keyrings/microsoft.gpg
 EOF
 
-echo "==> Installing 1Password, 1Password CLI, and VS Code..."
+echo "==> Adding Proton VPN official apt repo..."
+# Pinned with Proton's published checksum, from https://protonvpn.com/support/linux-vpn-debian-ubuntu
+PROTON_RELEASE=protonvpn-stable-release_1.0.10_all.deb
+curl -fsSL "https://repo.protonvpn.com/debian/dists/stable/main/binary-all/$PROTON_RELEASE" -o "$TMP_DIR/$PROTON_RELEASE"
+echo "c8a9fffb4ebdd63db08ce7f11c9b0ac394064ae6a210feb9ab63a0f7d8d060a7  $TMP_DIR/$PROTON_RELEASE" | sha256sum --check -
+sudo apt install -y "$TMP_DIR/$PROTON_RELEASE"
+
+echo "==> Installing 1Password, 1Password CLI, VS Code, and Proton VPN (GUI app + protonvpn CLI)..."
 sudo apt update
-sudo apt install -y 1password 1password-cli code
+sudo apt install -y 1password 1password-cli code proton-vpn-gnome-desktop
 
 echo "==> Done! Still download manually from their web pages:"
 echo "  - Claude Desktop (.deb): https://claude.ai/download"

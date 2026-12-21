@@ -1,0 +1,4 @@
+# Wi-Fi networks where Proton VPN stays off (see linux/bin/proton-vpn-autoconnect).
+# Copy this to ~/.config/proton-vpn-autoconnect/home-networks and list your own.
+# One SSID per line, case doesn't matter. Everything else gets the VPN.
+My Home Wi-Fi

@@ -1,0 +1,153 @@
+#!/usr/bin/env bash
+# proton-vpn-autoconnect: connect Proton VPN on any network that isn't home, and
+# disconnect it at home. It watches NetworkManager and only acts when you move
+# between home and away, so connecting or disconnecting by hand sticks until the
+# network changes.
+#
+# Usage:
+#   proton-vpn-autoconnect   run the watcher (normally via proton-vpn-autoconnect.service)
+#
+# Home networks are Wi-Fi SSIDs listed in the home-networks file, one per line,
+# matched without regard to case. A network only counts as home if it also uses
+# password or certificate security (WPA/WPA2/WPA3 personal or enterprise), so an
+# open or OWE network that borrows a home SSID still gets the VPN. This is a
+# convenience rule, not a guarantee: anyone who knows the home Wi-Fi password can
+# run a look-alike network.
+# Wired connections always count as away.
+#
+# This is best-effort autoconnect, not leak protection. Traffic flows normally
+# before you log in, while the VPN is connecting, behind a captive portal, and if
+# the tunnel drops. Use Proton's kill switch if you need that.
+
+set -euo pipefail
+
+# nmcli's state words ("connected", "full") are translated otherwise.
+export LC_ALL=C
+
+HOME_NETWORKS_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/proton-vpn-autoconnect/home-networks
+# Re-check this often even without NetworkManager events, to retry failures and
+# catch anything the monitor missed.
+RECHECK_SECONDS=30
+CLI_TIMEOUT_SECONDS=60
+RETRY_MIN_SECONDS=30
+RETRY_MAX_SECONDS=300
+
+log() { echo "proton-vpn-autoconnect: $*"; }
+
+is_home_ssid() {
+  [[ -r $HOME_NETWORKS_FILE ]] || return 1
+  local wanted=${1,,} line
+  while IFS= read -r line; do
+    line=${line%%#*}
+    line=${line#"${line%%[![:space:]]*}"}
+    line=${line%"${line##*[![:space:]]}"}
+    [[ -n $line && ${line,,} == "$wanted" ]] && return 0
+  done <"$HOME_NETWORKS_FILE"
+  return 1
+}
+
+# nmcli escapes ':' and '\' in terse output.
+nm_field() {
+  local value
+  value=$(nmcli -g "$1" connection show uuid "$2")
+  value=${value//\\:/:}
+  echo "${value//\\\\/\\}"
+}
+
+has_password_security() {
+  case $(nm_field 802-11-wireless-security.key-mgmt "$1") in
+    wpa-psk | sae | wpa-eap | wpa-eap-suite-b-192) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+# Prints home, away, or offline based on the connected Wi-Fi and Ethernet devices.
+current_location() {
+  local type state uuid online=false
+  while IFS=: read -r type state uuid; do
+    [[ $state == connected* && -n $uuid ]] || continue
+    case $type in
+      wifi)
+        online=true
+        if has_password_security "$uuid" && is_home_ssid "$(nm_field 802-11-wireless.ssid "$uuid")"; then
+          echo home
+          return
+        fi
+        ;;
+      ethernet) online=true ;;
+    esac
+  done < <(nmcli -t -f TYPE,STATE,CON-UUID device)
+  if $online; then echo away; else echo offline; fi
+}
+
+proton() {
+  timeout --kill-after=10 "$CLI_TIMEOUT_SECONDS" protonvpn "$@"
+}
+
+# observed is the location from the last check; handled is the location we last
+# acted on successfully. Both reset whenever the location changes (going offline
+# counts), so a new network always gets handled even if it's the same kind as
+# before, while a manual connect or disconnect sticks until then.
+observed=
+handled=
+retry_delay=$RETRY_MIN_SECONDS
+retry_at=0
+
+failed() {
+  log "$1 failed; retrying in ${retry_delay}s. If this keeps happening, check that you're signed in (protonvpn signin) and that the Proton VPN GUI app isn't running."
+  retry_at=$((SECONDS + retry_delay))
+  retry_delay=$((retry_delay * 2 > RETRY_MAX_SECONDS ? RETRY_MAX_SECONDS : retry_delay * 2))
+}
+
+succeeded() {
+  handled=$1
+  retry_delay=$RETRY_MIN_SECONDS
+  retry_at=0
+}
+
+evaluate() {
+  local location
+  location=$(current_location)
+  if [[ $location != "$observed" ]]; then
+    observed=$location
+    handled=
+    retry_delay=$RETRY_MIN_SECONDS
+    retry_at=0
+  fi
+  [[ $location == "$handled" || $location == offline ]] && return 0
+  ((SECONDS >= retry_at)) || return 0
+
+  case $location in
+    home)
+      log "on a home network, disconnecting"
+      if proton disconnect; then succeeded home; else failed disconnect; fi
+      ;;
+    away)
+      # Behind a captive portal the connect would fail; wait until NetworkManager
+      # reports full connectivity.
+      if [[ $(nmcli networking connectivity check) != full ]]; then
+        log "away from home but no full connectivity yet, waiting"
+        return
+      fi
+      log "away from home, connecting"
+      if proton connect; then succeeded away; else failed connect; fi
+      ;;
+  esac
+}
+
+# Start listening before the first check so a change during it isn't missed.
+exec {monitor}< <(nmcli monitor)
+
+evaluate
+while true; do
+  if read -r -t "$RECHECK_SECONDS" -u "$monitor" _; then
+    evaluate
+  elif (($? > 128)); then
+    evaluate # timed out: periodic re-check
+  else
+    break # nmcli monitor exited
+  fi
+done
+
+# nmcli monitor only exits if NetworkManager goes away; let systemd restart us.
+exit 1
