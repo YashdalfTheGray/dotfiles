@@ -22,6 +22,8 @@ compaction:
     - shake
     - smolscan
     - soft
+  modelThresholds:
+    antigravity-cli/*: f90000
 systemPromptTemplates:
   antigravity-cli/: ~/.omp/agent/prompts/antigravity-cli.md
 retry:
