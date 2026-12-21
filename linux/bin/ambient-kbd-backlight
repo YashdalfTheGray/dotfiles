@@ -1,0 +1,77 @@
+#!/usr/bin/env bash
+# ambient-kbd-backlight: drive the keyboard backlight from the ambient light sensor.
+# GNOME uses the sensor for screen brightness only; the keyboard backlight just
+# dims on idle. This polls the sensor and sets the backlight through
+# gnome-settings-daemon, so GNOME's own idle dimming and OSD stay in sync.
+#
+# Usage:
+#   ambient-kbd-backlight    run the watcher (normally via ambient-kbd-backlight.service)
+#
+# The backlight only changes when the light moves into a different band, so a
+# level you pick with the keyboard keys sticks until the room gets noticeably
+# brighter or darker.
+
+set -euo pipefail
+
+POLL_SECONDS=3
+# Bands from darkest up, as "upper lux bound:backlight percent". Anything at or
+# above the last bound gets BRIGHT_PERCENT.
+BANDS=(10:60 80:30)
+BRIGHT_PERCENT=0
+# How far (as a fraction) past a band edge the light has to go before switching,
+# so a reading hovering on an edge doesn't make the backlight flicker.
+HYSTERESIS=0.25
+
+sensor=
+for device in /sys/bus/iio/devices/iio:device*; do
+  if [[ -r $device/in_illuminance_raw ]]; then
+    sensor=$device
+    break
+  fi
+done
+[[ -n $sensor ]] || { echo "ambient-kbd-backlight: no ambient light sensor found" >&2; exit 1; }
+
+scale=$(cat "$sensor/in_illuminance_scale" 2>/dev/null || echo 1)
+offset=$(cat "$sensor/in_illuminance_offset" 2>/dev/null || echo 0)
+bounds=$(printf '%s\n' "${BANDS[@]%%:*}" | paste -sd ' ')
+
+read_lux() {
+  awk -v raw="$(<"$sensor/in_illuminance_raw")" -v s="$scale" -v o="$offset" 'BEGIN { print (raw + o) * s }'
+}
+
+# Prints the band index for lux, staying in the current band unless lux has moved
+# past the edge between them by HYSTERESIS. Band len(BANDS) is "bright".
+next_band() {
+  awk -v lux="$1" -v cur="$2" -v h="$HYSTERESIS" -v bounds="$bounds" 'BEGIN {
+    n = split(bounds, b, " ")
+    raw = n
+    for (i = 1; i <= n; i++) if (lux < b[i]) { raw = i - 1; break }
+    if (cur < 0 || raw == cur) { print raw; exit }
+    if (raw > cur) print (lux >= b[cur + 1] * (1 + h)) ? raw : cur
+    else           print (lux <  b[cur]     * (1 - h)) ? raw : cur
+  }'
+}
+
+set_backlight() {
+  gdbus call --session --dest org.gnome.SettingsDaemon.Power \
+    --object-path /org/gnome/SettingsDaemon/Power \
+    --method org.freedesktop.DBus.Properties.Set \
+    org.gnome.SettingsDaemon.Power.Keyboard Brightness "<int32 $1>" >/dev/null
+}
+
+band=-1
+while true; do
+  lux=$(read_lux)
+  new_band=$(next_band "$lux" "$band")
+  if [[ $new_band != "$band" ]]; then
+    if ((new_band < ${#BANDS[@]})); then
+      percent=${BANDS[new_band]#*:}
+    else
+      percent=$BRIGHT_PERCENT
+    fi
+    set_backlight "$percent"
+    echo "ambient-kbd-backlight: ${lux} lux, backlight ${percent}%"
+    band=$new_band
+  fi
+  sleep "$POLL_SECONDS"
+done

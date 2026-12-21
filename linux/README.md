@@ -48,6 +48,15 @@ Copy these into `$HOME`:
 | `linux/.config/tern/` | `~/.config/tern/` | Tern `settings.json` + custom `themes/prism.css` |
 | `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `mcp.json` (read-only Cloudflare MCP server, see step 8), `prompts/`, and `agents/` |
 | `linux/bin/install-tarball` | `~/bin/install-tarball` | Installs tarball/zip apps into `~/.local/opt` with a `~/.local/bin` link, desktop entry, and icon; `update`, `remove`, and an AppArmor `sandbox` command for Electron apps. Run `install-tarball help` for usage |
+| `linux/bin/game-touchpad` | `~/bin/game-touchpad` | Turns off GNOME's touchpad disable-while-typing only while a game from the games list is running, then restores it |
+| `linux/.config/game-touchpad/games` | `~/.config/game-touchpad/games` | Process names `game-touchpad` watches for, one per line (Proton games use their `.exe` name) |
+| `linux/.config/systemd/user/game-touchpad.service` | `~/.config/systemd/user/` | Runs `game-touchpad` with the desktop session. See step 10 |
+| `linux/bin/display-font-smoothing` | `~/bin/display-font-smoothing` | Sets font antialiasing to grayscale while the laptop panel is on and to subpixel (`rgba`) when only external monitors are lit |
+| `linux/.config/systemd/user/display-font-smoothing.service` | `~/.config/systemd/user/` | Runs `display-font-smoothing` with the desktop session. See step 10 |
+| `linux/bin/ambient-kbd-backlight` | `~/bin/ambient-kbd-backlight` | Sets the keyboard backlight from the ambient light sensor (60% below 10 lux, 30% below 80 lux, off above that) |
+| `linux/.config/systemd/user/ambient-kbd-backlight.service` | `~/.config/systemd/user/` | Runs `ambient-kbd-backlight` with the desktop session. See step 10 |
+| `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/input/mic-cleanup.json` | same path under `~` | EasyEffects mic preset: DeepFilterNet noise removal, then a compressor and a limiter. See step 11 |
+| `linux/.config/autostart/com.github.wwmm.easyeffects.desktop` | `~/.config/autostart/` | Starts EasyEffects hidden in service mode at login so the mic preset applies to every app |
 | `linux/.zshrc` | `~/.zshrc` | Ported from `work/.zshrc` for Linux (`wl-copy`/`xclip`, `~/.local/bin`, guarded tool inits) |
 | `linux/.tmux.conf` | `~/.tmux.conf` | Ported from `work/.tmux.conf` |
 | `linux/.config/nvim/init.vim` | `~/.config/nvim/init.vim` | Ported from `work/.config/nvim/init.vim` (Neovim 0.11.3+) |
@@ -201,3 +210,31 @@ It prints a login URL; open it and sign in. `--operator=$USER` lets you run `tai
 
 * **Top bar icon:** the script also runs `tailscale configure systray --enable-startup=freedesktop`, which adds a login autostart entry for Tailscale's own tray app (`tailscale systray`, in beta). It shows in the GNOME top bar through Ubuntu's built-in AppIndicator extension (`ubuntu-appindicators@ubuntu.com`, enabled by default), with connect/disconnect, exit nodes, and account switching. It needs the `--operator=$USER` from the login step. To show it without logging out, run `tailscale systray &disown`.
 * **Note** - Don't use `--enable-startup=systemd` instead. Its user unit can start before the GNOME session bus is up and exit, so the icon never appears ([tailscale/tailscale#20311](https://github.com/tailscale/tailscale/issues/20311)).
+
+### 10. Session Watchers (Touchpad, Fonts, Keyboard Backlight)
+These are small shell loops that GNOME doesn't have settings for. Each one runs as a systemd user service tied to the desktop session. After copying the scripts into `~/bin` and the units into `~/.config/systemd/user/`, enable them with
+
+```bash
+systemctl --user daemon-reload
+systemctl --user enable --now game-touchpad.service display-font-smoothing.service ambient-kbd-backlight.service
+```
+
+* **`game-touchpad`** checks every 2 seconds for a process from `~/.config/game-touchpad/games`. While one is running, it turns off touchpad disable-while-typing. When the game exits, it puts back the previous value. To add a game, start it and run `pgrep -l <part of the name>`, then add that name to the file. You don't need to restart anything.
+* **`display-font-smoothing`** reacts to Mutter's `MonitorsChanged` signal (plugging in a monitor, closing the lid, changing Settings → Displays). It reads `/sys/class/drm/*/enabled` to check whether the built-in panel (`eDP`) is lit. Subpixel antialiasing only kicks in once the panel is off, since it fringes on the laptop panel.
+* **`ambient-kbd-backlight`** reads the light sensor's `in_illuminance_raw` from sysfs every 3 seconds and sets the backlight through gnome-settings-daemon, so idle dimming and the OSD stay in sync. It only changes the backlight when the light moves to a different band (with 25% hysteresis), so a level you set with the keyboard keys stays until the room gets noticeably brighter or darker. The bands are at the top of the script.
+* Check what they're doing with `journalctl --user -u game-touchpad -u display-font-smoothing -u ambient-kbd-backlight -f`.
+
+### 11. Mic Cleanup & Audio Patch Bay (EasyEffects + qpwgraph)
+`./linux/scripts/install-packages.sh` installs both from Flathub. EasyEffects puts a virtual `Easy Effects Source` in front of the default mic, so anything recording from the default input gets the cleaned-up audio.
+
+1. Copy `mic-cleanup.json` and the autostart entry into place (see the table above).
+1. Start EasyEffects once and load the preset. It remembers the preset across restarts, so you only do this once:
+
+   ```bash
+   flatpak run com.github.wwmm.easyeffects --service-mode --hide-window &disown
+   flatpak run com.github.wwmm.easyeffects -l mic-cleanup
+   ```
+
+1. Open **qpwgraph** to see the whole PipeWire graph and drag cables between apps and devices, for example to route one app's output into another app's input.
+
+* **Note** - EasyEffects processes whatever mic is the default input. On this laptop that's the headset jack's mic, not the built-in digital mic, unless you switch it in Settings → Sound.

@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# display-font-smoothing: grayscale font antialiasing while the laptop panel is on,
+# subpixel (rgba) when only external monitors are lit. Subpixel looks better on a
+# typical external monitor but fringes on this panel, and GNOME has no per-display
+# setting, so this flips the global one whenever the monitor layout changes.
+#
+# Usage:
+#   display-font-smoothing   run the watcher (normally via display-font-smoothing.service)
+
+set -euo pipefail
+
+SCHEMA=org.gnome.desktop.interface
+KEY=font-antialiasing
+
+apply() {
+  local panel_on=false external_on=false want=grayscale connector
+  for connector in /sys/class/drm/card*-*; do
+    [[ -r $connector/enabled && $(<"$connector/enabled") == enabled ]] || continue
+    case ${connector##*/} in
+      *-Writeback-*) ;;
+      *-eDP-* | *-LVDS-* | *-DSI-*) panel_on=true ;;
+      *) external_on=true ;;
+    esac
+  done
+  if ! $panel_on && $external_on; then
+    want=rgba
+  fi
+
+  if [[ $(gsettings get "$SCHEMA" "$KEY") != "'$want'" ]]; then
+    gsettings set "$SCHEMA" "$KEY" "$want"
+    echo "display-font-smoothing: $KEY=$want"
+  fi
+}
+
+apply
+
+# Mutter emits MonitorsChanged after applying a new layout (plug, unplug, lid,
+# Settings > Displays). The short sleep lets the KMS commit land in sysfs first.
+while read -r line; do
+  if [[ $line == *MonitorsChanged* ]]; then
+    sleep 1
+    apply
+  fi
+done < <(gdbus monitor --session --dest org.gnome.Mutter.DisplayConfig --object-path /org/gnome/Mutter/DisplayConfig)
+
+# gdbus only exits when the session bus goes away; let systemd restart us.
+exit 1

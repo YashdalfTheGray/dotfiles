@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the touchpad active while typing when a game is running
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/bin/game-touchpad
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

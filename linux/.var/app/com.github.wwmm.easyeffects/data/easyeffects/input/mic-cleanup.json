@@ -1,0 +1,37 @@
+{
+    "input": {
+        "blocklist": [],
+        "plugins_order": [
+            "deepfilternet#0",
+            "compressor#0",
+            "limiter#0"
+        ],
+        "deepfilternet#0": {
+            "bypass": false,
+            "input-gain": 0.0,
+            "output-gain": 0.0,
+            "attenuation-limit": 100.0
+        },
+        "compressor#0": {
+            "bypass": false,
+            "input-gain": 0.0,
+            "output-gain": 0.0,
+            "mode": "Downward",
+            "threshold": -24.0,
+            "ratio": 3.0,
+            "knee": -6.0,
+            "attack": 10.0,
+            "release": 120.0,
+            "makeup": 6.0
+        },
+        "limiter#0": {
+            "bypass": false,
+            "input-gain": 0.0,
+            "output-gain": 0.0,
+            "mode": "Herm Thin",
+            "threshold": -1.0,
+            "lookahead": 5.0,
+            "release": 20.0
+        }
+    }
+}

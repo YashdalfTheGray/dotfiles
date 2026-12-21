@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Easy Effects
+Comment=Run Easy Effects in the background so the mic-cleanup preset applies to every app
+Exec=flatpak run com.github.wwmm.easyeffects --service-mode --hide-window
+Icon=com.github.wwmm.easyeffects
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Phase=Application

@@ -1,0 +1,3 @@
+# Games that keep the touchpad active while typing (see linux/bin/game-touchpad).
+# One process name per line; check a running game's name with `pgrep -l <part>`.
+Balls.exe  # Ball x Pit

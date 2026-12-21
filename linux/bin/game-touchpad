@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# game-touchpad: keep the touchpad working while you type, but only while a game
+# is running. GNOME's disable-while-typing is a single global switch with no
+# per-app override, so this watches for the processes listed in the games file
+# and flips the switch off while any of them is up, then puts it back.
+#
+# Usage:
+#   game-touchpad            run the watcher (normally via game-touchpad.service)
+#
+# The games file has one process name per line, matched exactly against the
+# process name (what `pgrep -x` sees, truncated to 15 characters by the kernel).
+# Proton games show up under their .exe name. Blank lines and # comments are ignored.
+
+set -euo pipefail
+
+GAMES_FILE=${XDG_CONFIG_HOME:-$HOME/.config}/game-touchpad/games
+POLL_SECONDS=2
+SCHEMA=org.gnome.desktop.peripherals.touchpad
+KEY=disable-while-typing
+
+# The value to put back once the last game exits; empty while we haven't touched it.
+saved=
+
+restore() {
+  if [[ -n $saved ]]; then
+    gsettings set "$SCHEMA" "$KEY" "$saved"
+    echo "game-touchpad: restored $KEY=$saved"
+    saved=
+  fi
+}
+trap 'restore; exit 0' INT TERM
+trap restore EXIT
+
+# Re-read every poll so edits to the games file apply without a restart.
+game_pattern() {
+  [[ -r $GAMES_FILE ]] || return 0
+  sed -e 's/#.*//' -e 's/[[:space:]]*$//' -e 's/^[[:space:]]*//' -e '/^$/d' "$GAMES_FILE" | paste -sd '|'
+}
+
+while true; do
+  pattern=$(game_pattern)
+  if [[ -n $pattern ]] && pgrep -x -- "$pattern" >/dev/null; then
+    if [[ -z $saved ]]; then
+      saved=$(gsettings get "$SCHEMA" "$KEY")
+      gsettings set "$SCHEMA" "$KEY" false
+      echo "game-touchpad: game running, $KEY=false (was $saved)"
+    fi
+  else
+    restore
+  fi
+  sleep "$POLL_SECONDS" &
+  wait $!
+done

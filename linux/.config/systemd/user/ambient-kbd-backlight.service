@@ -1,0 +1,11 @@
+[Unit]
+Description=Set the keyboard backlight from the ambient light sensor
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/bin/ambient-kbd-backlight
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target

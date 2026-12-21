@@ -1,0 +1,11 @@
+[Unit]
+Description=Switch font antialiasing between grayscale and subpixel with the monitor layout
+PartOf=graphical-session.target
+After=graphical-session.target
+
+[Service]
+ExecStart=%h/bin/display-font-smoothing
+Restart=on-failure
+
+[Install]
+WantedBy=graphical-session.target
