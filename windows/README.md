@@ -1,6 +1,67 @@
 # Windows Setup
 
-Just Tern for now. The rest of the Windows setup will land here as it gets figured out.
+Mostly a client machine: a nice shell, a nice terminal, and the fonts to go with them.
+
+This sets up PowerShell 7, Git, [Oh My Posh](https://ohmyposh.dev/), [Tern](https://stencil.so/tern), and the Inter and Monaspace Argon NF fonts. Everything installs at its newest version, nothing is pinned. There's no Git config here since this machine is primarily used to connect to other ones.
+
+## Setup
+
+Each step builds on the one before it, so go in order.
+
+### 1. Install PowerShell 7
+
+Windows only ships with Windows PowerShell 5.1, and the scripts here need PowerShell 7.7 or newer. Open the built-in PowerShell and run
+
+```powershell
+winget install --id Microsoft.PowerShell --exact --source winget
+```
+
+If PowerShell 7 is already installed, this upgrades it. Once it's done, close that window and open **PowerShell 7** from the Start menu. Use it for everything below.
+
+### 2. Install Git
+
+In PowerShell 7, run
+
+```powershell
+winget install --id Git.Git --exact --source winget
+```
+
+You may see an admin prompt. Once it's done, open a new PowerShell 7 window so that `git` is on your `PATH`.
+
+### 3. Clone this repo
+
+```powershell
+git clone https://github.com/YashdalfTheGray/dotfiles.git "$HOME\dotfiles"
+Set-Location "$HOME\dotfiles"
+```
+
+### 4. Run the scripts
+
+These install everything else. Run them from the repo root.
+
+```powershell
+# 1. Oh My Posh and Tern
+.\windows\scripts\install-packages.ps1
+
+# 2. Fonts: Inter + Monaspace Argon NF, for the current user
+.\windows\scripts\install-fonts.ps1
+```
+
+Both are safe to run again when you want newer versions.
+
+**Note** - If you have an older Oh My Posh that came with a classic installer (14.x, for example), run `winget uninstall --id JanDeDobbeleer.OhMyPosh` before the first script. This is because newer versions ship as an MSIX package, and winget may not upgrade from one kind of installer to the other.
+
+### 5. Copy the dotfiles
+
+This overwrites your existing PowerShell profile and Tern settings, so back those up first if you want to keep them.
+
+```powershell
+New-Item -ItemType Directory -Force (Split-Path $PROFILE), "$env:APPDATA\Tern" | Out-Null
+Copy-Item -Force windows\Documents\PowerShell\Microsoft.PowerShell_profile.ps1 $PROFILE
+Copy-Item -Recurse -Force windows\AppData\Roaming\Tern\* "$env:APPDATA\Tern\"
+```
+
+Then sign out and back in so that everything picks up the new fonts and `PATH`, and open Tern from the Start menu.
 
 ## Dotfiles Included
 
@@ -8,40 +69,16 @@ The folders under `windows/` mirror where the files go, the same way `linux/` mi
 
 | Source in repo | Destination | Notes |
 | --- | --- | --- |
+| `windows/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | `$PROFILE` | Starts Oh My Posh with the `dracula` theme. The theme is downloaded the first time a shell starts and cached after that, so the first start needs internet access |
 | `windows/AppData/Roaming/Tern/` | `%APPDATA%\Tern\` | Tern `settings.json` + custom `themes/prism.css`. The theme is identical to `linux/.config/tern/themes/prism.css`; the settings differ from Linux (widgets, opacity, no blur) |
 
-## Tern
+## Updating
 
-[Tern](https://stencil.so/tern) is a native terminal from Stencil whose sessions live in a per-user daemon, so they outlive the window.
+Tern updates itself. For PowerShell and Git, rerun the `winget` commands from steps 1 and 2. For Oh My Posh and the fonts, run `git pull` and rerun the scripts.
 
-### Install
+## Uninstalling Tern
 
-Run the official installer in PowerShell. You don't need an admin shell for it.
-
-```powershell
-irm https://stencil.so/tern.ps1 | iex
-```
-
-The script picks the x64 or ARM64 build, checks the download against the release's signed manifest, and then runs Tern's installer silently for the current user. That puts Tern in `%LOCALAPPDATA%\Programs\Tern`, adds a Start menu entry, puts the `tern` command on your user `PATH`, and registers it in Add/Remove Programs. Tern updates itself after that, so you won't need to run the script again.
-
-If you'd rather click through a regular installer, download the `.exe` from [stencil.so/tern](https://stencil.so/tern) instead. It installs to the same place.
-
-### Configure
-
-Tern keeps its config in `%APPDATA%\Tern`, which is the Windows equivalent of `~/.config/tern`. From the repo root, copy the config over:
-
-```powershell
-New-Item -ItemType Directory -Force "$env:APPDATA\Tern" | Out-Null
-Copy-Item -Recurse -Force windows\AppData\Roaming\Tern\* "$env:APPDATA\Tern\"
-```
-
-Do this before you launch Tern for the first time, or quit and reopen Tern afterward so it picks up the settings.
-
-**Note** - `settings.json` expects the `Monaspace Argon NF` and `Inter` fonts to be installed. Font setup for Windows isn't covered here yet.
-
-### Uninstall
-
-The same script can remove Tern. Your settings, sessions, and other data stay in `%APPDATA%\Tern` and `%LOCALAPPDATA%\Tern`.
+Tern's install script can also remove it. Your settings, sessions, and other data stay in `%APPDATA%\Tern` and `%LOCALAPPDATA%\Tern`.
 
 ```powershell
 & ([scriptblock]::Create((irm https://stencil.so/tern.ps1))) -Uninstall
@@ -49,6 +86,8 @@ The same script can remove Tern. Your settings, sessions, and other data stay in
 
 ## Resources
 
-- [Tern](https://stencil.so/tern) - downloads for every platform
-- [stencil-hq/tern](https://github.com/stencil-hq/tern) - source, README, and the [`install.ps1`](https://github.com/stencil-hq/tern/blob/main/install.ps1) installer script
+- [Oh My Posh on Windows](https://ohmyposh.dev/docs/installation/windows)
 - [Tern docs](https://docs.stencil.so/tern/)
+- [stencil-hq/tern](https://github.com/stencil-hq/tern) - source and the [`install.ps1`](https://github.com/stencil-hq/tern/blob/main/install.ps1) installer script
+- [Inter](https://github.com/rsms/inter)
+- [Monaspace](https://github.com/githubnext/monaspace)
