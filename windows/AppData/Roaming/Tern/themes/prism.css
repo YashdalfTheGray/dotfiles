@@ -1,0 +1,59 @@
+/* Prism dark theme for Tern
+ * Ported from work/itermsettings/com.googlecode.iterm2.plist & linux/.config/ghostty/config.ghostty
+ */
+
+:root {
+  color-scheme: dark;
+
+  /* Terminal core */
+  --tv-bg: #0b1326;
+  --tv-fg: #d7e3f4;
+  --tv-cur: #56d5ff;
+  --tv-cur-ink: #0b1326;
+  --tv-sel: #1e2c49;
+
+  /* Prism ANSI palette (0-15) */
+  --ansi0: #060c18;
+  --ansi1: #ff7192;
+  --ansi2: #71e0b0;
+  --ansi3: #fad77c;
+  --ansi4: #47b3ff;
+  --ansi5: #9da9ff;
+  --ansi6: #31dcf2;
+  --ansi7: #b6c4dc;
+  --ansi8: #5e6f90;
+  --ansi9: #ff96ad;
+  --ansi10: #93ecc7;
+  --ansi11: #fca76d;
+  --ansi12: #77caff;
+  --ansi13: #b8c1ff;
+  --ansi14: #6ceafb;
+  --ansi15: #eaf1fb;
+
+  /* Surfaces and text hierarchy (omit --page/--panel so Tern's Settings -> Appearance opacity/material works) */
+  --card: #121c33;
+  --raise: #1e2c49;
+  --code-bg: #080f1f;
+  --ink: #d7e3f4;
+  --t1: #eaf1fb;
+  --t2: #c8d6ea;
+  --t3: #8fa3c4;
+  --t4: #6d81a4;
+
+  /* Accents and semantic colors */
+  --accent: #56d5ff;
+  --accent-ink: #77caff;
+  --ok: #71e0b0;
+  --bad: #ff7192;
+  --warn: #fad77c;
+
+  /* omp chat accents */
+  --omp-accent: #56d5ff;
+  --omp-mdHeading: #77caff;
+  --omp-mdLink: #47b3ff;
+  --omp-mdCode: #31dcf2;
+  --omp-success: #71e0b0;
+  --omp-error: #ff7192;
+  --omp-warning: #fad77c;
+  --omp-muted: #5e6f90;
+}
