@@ -12,7 +12,7 @@ chmod +x linux/scripts/*.sh
 # 1. Core apt packages + snaps (ghostty, antigravity)
 ./linux/scripts/install-packages.sh
 
-# 2. Third-party desktop apps (Google Chrome, 1Password + CLI, VS Code)
+# 2. Third-party desktop apps (Google Chrome, 1Password + CLI, VS Code, Tern)
 ./linux/scripts/install-desktop-apps.sh
 
 # 3. Fonts: Inter v4.1 + Monaspace Nerd Fonts v1.400
@@ -134,30 +134,14 @@ After installing the extensions, run `./linux/scripts/apply-gnome-settings.sh` (
    ```
 4. Optional CLI tools referenced in `linux/.zshrc` (install via `mise`, `cargo`, or `apt` as needed): `eza`, `zoxide`, `mise`, `rbenv`. *(Ubuntu 26.04 ships Neovim 0.11.6 in `apt`, which satisfies `init.vim`'s `0.11.3+` requirement.)*
 
-### 5. Tern (Stencil Beta Tarball)
-1. Download `Tern-<version>-linux-x86_64.tar.gz` (regular glibc build, not `musl`).
-2. Extract the binary to `~/.local/bin/tern`:
-   ```bash
-   mkdir -p ~/.local/bin ~/.local/share/applications
-   tar -xzf ~/Downloads/Tern-*-linux-x86_64.tar.gz -C /tmp
-   mv /tmp/tern/tern ~/.local/bin/tern
-   chmod +x ~/.local/bin/tern
-   rm -rf /tmp/tern
-   ```
-3. Create `~/.local/share/applications/tern.desktop`:
-   ```ini
-   [Desktop Entry]
-   Name=Tern
-   Comment=A multiplexing terminal
-   Exec=/home/$USER/.local/bin/tern
-   Icon=utilities-terminal
-   Type=Application
-   Categories=System;TerminalEmulator;
-   StartupWMClass=tern
-   Terminal=false
-   ```
-   *(Replace `$USER` with your actual username, then run `update-desktop-database ~/.local/share/applications`.)*
-4. Updating later: overwrite `~/.local/bin/tern` and run `tern restart`.
+### 5. Tern
+Automated by `./linux/scripts/install-desktop-apps.sh`. To install only Tern, run
+```bash
+curl -fsSL https://stencil.so/tern.sh | sh
+```
+This puts the newest release in `~/.local/share/tern/build`, links it as `~/.local/bin/tern`, and adds Tern to the app menu. Tern updates itself after that.
+
+* **Note** - If you installed Tern by hand from the beta tarball, run `rm -f ~/.local/bin/tern ~/.local/share/applications/tern.desktop` before the installer. This is because the installer only replaces `~/.local/bin/tern` when it's a link, so your shell would keep running the old copy.
 
 ### 6. Neovim & tmux Plugin Managers
 * **Neovim (`vim-plug`):**

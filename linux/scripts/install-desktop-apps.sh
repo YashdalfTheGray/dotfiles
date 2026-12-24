@@ -5,7 +5,7 @@ TMP_DIR="$(mktemp -d)"
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 sudo apt update
-sudo apt install -y ca-certificates curl gnupg
+sudo apt install -y ca-certificates curl gnupg openssl
 
 echo "==> Installing Google Chrome..."
 curl -fsSL "https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb" -o "$TMP_DIR/google-chrome.deb"
@@ -45,7 +45,9 @@ echo "==> Installing 1Password, 1Password CLI, VS Code, and Proton VPN (GUI app 
 sudo apt update
 sudo apt install -y 1password 1password-cli code proton-vpn-gnome-desktop
 
+echo "==> Installing Tern..."
+curl -fsSL https://stencil.so/tern.sh | sh
+
 echo "==> Done! Still download manually from their web pages:"
 echo "  - Claude Desktop (.deb): https://claude.ai/download"
 echo "  - Codex / ChatGPT Desktop (.deb): OpenAI Linux download"
-echo "  - Tern beta tarball: https://build.stencil.so/tern"
