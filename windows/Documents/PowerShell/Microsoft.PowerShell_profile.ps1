@@ -20,10 +20,6 @@ if (Get-Command eza -ErrorAction Ignore) {
 }
 
 function pwshconfig { code $PROFILE }
-# A new shell rather than `. $PROFILE`, which would only load into this
-# function's own scope.
-function reload { pwsh -NoLogo; exit }
-Set-Alias sourcream reload
 
 function qr([Parameter(Mandatory)][string]$Url) {
 	curl.exe --fail --silent --show-error "https://qrenco.de/$([uri]::EscapeDataString($Url))"

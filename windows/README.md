@@ -90,7 +90,7 @@ The folders under `windows/` mirror where the files go, the same way `linux/` mi
 
 ## Aliases
 
-These come from the PowerShell profile and match the ones in `linux/.zshrc` where that makes sense. If `eza` isn't installed, `l`, `llg`, and `t` fall back to what comes with Windows.
+These come from the PowerShell profile and match the ones in `linux/.zshrc` where that makes sense. If `eza` isn't installed, `l`, `llg`, and `t` fall back to what comes with Windows. There's no `reload` here since Windows can't replace a running shell the way `exec zsh` does, so open a new tab after changing the profile.
 
 | Alias | What it does |
 | --- | --- |
@@ -100,7 +100,6 @@ These come from the PowerShell profile and match the ones in `linux/.zshrc` wher
 | `c` | Clears the screen |
 | `pbcopy`, `pbpaste` | Copies piped text to the clipboard, and prints what's on it |
 | `pwshconfig` | Opens the PowerShell profile in VS Code |
-| `reload`, `sourcream` | Starts a fresh shell, so that profile changes take effect |
 | `qr <url>` | Prints a QR code for a URL |
 | `unixnow`, `now-in-unix` | Prints the current Unix time in milliseconds |
 
