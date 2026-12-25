@@ -1,7 +1,7 @@
 #Requires -Version 7.7
-# Installs or upgrades Oh My Posh (winget) and Tern (its own installer) to their
-# newest releases. PowerShell 7 and Git come from the README's first steps
-# instead, since you need both to clone this repo and run this script.
+# Installs or upgrades Oh My Posh and eza (winget) and Tern (its own installer)
+# to their newest releases. PowerShell 7 and Git come from the README's first
+# steps instead, since you need both to clone this repo and run this script.
 
 $ErrorActionPreference = 'Stop'
 
@@ -23,6 +23,7 @@ function Install-WingetPackage([string]$Id) {
 }
 
 Install-WingetPackage 'JanDeDobbeleer.OhMyPosh'
+Install-WingetPackage 'eza-community.eza'
 
 Write-Host '==> Tern'
 # Tern isn't on winget. Its installer fetches the newest stable release and

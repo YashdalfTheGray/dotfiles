@@ -2,7 +2,7 @@
 
 Mostly a client machine: a nice shell, a nice terminal, and the fonts to go with them.
 
-This sets up PowerShell 7, Git, [Oh My Posh](https://ohmyposh.dev/), [Tern](https://stencil.so/tern), Node.js through [mise](https://mise.jdx.dev/), and the Inter and Monaspace Argon NF fonts. Everything installs at its newest version, nothing is pinned. There's no Git config here since this machine is primarily used to connect to other ones.
+This sets up PowerShell 7, Git, [Oh My Posh](https://ohmyposh.dev/), [Tern](https://stencil.so/tern), [eza](https://github.com/eza-community/eza), Node.js through [mise](https://mise.jdx.dev/), and the Inter and Monaspace Argon NF fonts. Everything installs at its newest version, nothing is pinned. There's no Git config here since this machine is primarily used to connect to other ones.
 
 ## Setup
 
@@ -40,7 +40,7 @@ Set-Location "$HOME\dotfiles"
 These install everything else. Run them from the repo root.
 
 ```powershell
-# 1. Oh My Posh and Tern
+# 1. Oh My Posh, eza, and Tern
 .\windows\scripts\install-packages.ps1
 
 # 2. Fonts: Inter + Monaspace Argon NF, for the current user
@@ -85,12 +85,28 @@ The folders under `windows/` mirror where the files go, the same way `linux/` mi
 
 | Source in repo | Destination | Notes |
 | --- | --- | --- |
-| `windows/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | `$PROFILE` | Starts Oh My Posh with the `dracula` theme, then mise. The theme is downloaded the first time a shell starts and cached after that, so the first start needs internet access |
+| `windows/Documents/PowerShell/Microsoft.PowerShell_profile.ps1` | `$PROFILE` | Starts Oh My Posh with the `dracula` theme, then mise, and adds the aliases below. The theme is downloaded the first time a shell starts and cached after that, so the first start needs internet access |
 | `windows/AppData/Roaming/Tern/` | `%APPDATA%\Tern\` | Tern `settings.json` + custom `themes/prism.css`. The theme is identical to `linux/.config/tern/themes/prism.css`; the settings differ from Linux (widgets, opacity, no blur) |
+
+## Aliases
+
+These come from the PowerShell profile and match the ones in `linux/.zshrc` where that makes sense. If `eza` isn't installed, `l`, `llg`, and `t` fall back to what comes with Windows.
+
+| Alias | What it does |
+| --- | --- |
+| `l` | Lists everything in a folder with `eza`, including hidden files |
+| `llg` | Same as `l`, plus icons and Git status |
+| `t` | Shows a folder as a tree with `eza`. `t -L 2` stops after two levels |
+| `c` | Clears the screen |
+| `pbcopy`, `pbpaste` | Copies piped text to the clipboard, and prints what's on it |
+| `pwshconfig` | Opens the PowerShell profile in VS Code |
+| `reload`, `sourcream` | Starts a fresh shell, so that profile changes take effect |
+| `qr <url>` | Prints a QR code for a URL |
+| `unixnow`, `now-in-unix` | Prints the current Unix time in milliseconds |
 
 ## Updating
 
-Tern updates itself. For PowerShell and Git, rerun the `winget` commands from steps 1 and 2. For Oh My Posh, the fonts, mise, and Node.js, run `git pull` and rerun the scripts.
+Tern updates itself. For PowerShell and Git, rerun the `winget` commands from steps 1 and 2. For Oh My Posh, eza, the fonts, mise, and Node.js, run `git pull` and rerun the scripts.
 
 ## Uninstalling Tern
 
