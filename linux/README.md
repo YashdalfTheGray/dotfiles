@@ -38,6 +38,12 @@ chmod +x linux/scripts/*.sh
 
 ---
 
+## Runbooks
+
+For fixing a machine rather than setting one up, see the [runbooks](runbooks/README.md). They cover checking whether an SSD can still be trusted and building a recovery partition inside the machine.
+
+---
+
 ## Dotfiles Included
 
 Copy these into `$HOME`:
