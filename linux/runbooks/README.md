@@ -8,7 +8,7 @@ Each step in a runbook tells you what to do, what to expect, and what to do if i
 | --- | --- | --- |
 | [Triaging a Linux Machine That Won't Boot](20261225-linux-boot-triage.md) | A machine won't boot properly and you don't know why yet. It also covers getting in from your laptop through a live CD. | Yes, repairing the filesystem in step 6 can. Back up in step 5 first. |
 | [Validating a Suspect SSD](20261225-validating-suspect-ssds.md) | A drive is throwing errors, or you want to check one before you trust it | Yes, step 6 erases the whole drive |
-| [Building an Internal Recovery Partition](20261225-internal-recovery-partition.md) | You want to be able to fix a machine without a USB stick. Boot testing is yet to come. | Yes, if shrinking the existing partition gets interrupted |
+| [Building an Internal Recovery Partition](20261225-internal-recovery-partition.md) | You want to be able to fix a machine without a USB stick. | Yes, if shrinking the existing partition gets interrupted |
 
 If you're not sure where to start, start with the boot triage one. It sends you to the SSD runbook if the drive turns out to be the problem. All of them use an Ubuntu live CD, so have a live USB ready.
 
