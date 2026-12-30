@@ -46,13 +46,15 @@ For fixing a machine rather than setting one up, see the [runbooks](runbooks/REA
 
 ## Dotfiles Included
 
+Everything under `linux/` mirrors `$HOME`, so `linux/.config/tern/` goes to `~/.config/tern/`. The one exception is `linux/system/`, which mirrors `/` instead. Those files are owned by root and need `sudo` to install, so they live under their own prefix where they can't be mistaken for files you copy into your home directory. They're listed separately below.
+
 Copy these into `$HOME`:
 
 | Source in repo | Destination | Notes |
 | --- | --- | --- |
 | `linux/.config/ghostty/config.ghostty` & `gtk.css` | `~/.config/ghostty/` | Converted from `work/itermsettings/` (Prism theme + Monaspace Argon NF + ligatures + GTK CSS) |
 | `linux/.config/tern/` | `~/.config/tern/` | Tern `settings.json` + custom `themes/prism.css` |
-| `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `mcp.json` (read-only Cloudflare MCP server, see step 8), `prompts/`, and `agents/` |
+| `linux/.omp/agent/` | `~/.omp/agent/` | `omp` `config.yml`, `AGENTS.md`, `RULES.md`, `mcp.json` (read-only Cloudflare MCP server, see step 8), `prompts/`, `agents/`, and the `investigate` and `debug` skills in `skills/` |
 | `linux/bin/install-tarball` | `~/bin/install-tarball` | Installs tarball/zip apps into `~/.local/opt` with a `~/.local/bin` link, desktop entry, and icon; `update`, `remove`, and an AppArmor `sandbox` command for Electron apps. Run `install-tarball help` for usage |
 | `linux/bin/game-touchpad` | `~/bin/game-touchpad` | Turns off GNOME's touchpad disable-while-typing only while a game from the games list is running, then restores it |
 | `linux/.config/game-touchpad/games` | `~/.config/game-touchpad/games` | Process names `game-touchpad` watches for, one per line (Proton games use their `.exe` name) |
@@ -74,6 +76,13 @@ Copy these into `$HOME`:
 | `linux/.claude/` | `~/.claude/` | Claude Code instructions (`CLAUDE.md`), 8 agents, 2 skills, settings |
 | `linux/.codex/` | `~/.codex/` | Codex instructions (`AGENTS.md`), 8 agents, 2 skills, `config.toml` |
 | `linux/.gemini/config/plugins/personal-setup/` | `~/.gemini/config/plugins/personal-setup/` | Antigravity plugin with split rules (<24 KB each), 8 subagents, 2 skills |
+
+These install into `/` as root. See step 13 for the commands:
+
+| Source in repo | Destination | Notes |
+| --- | --- | --- |
+| `linux/system/etc/NetworkManager/dispatcher.d/90-prefer-local-lan` | `/etc/NetworkManager/dispatcher.d/90-prefer-local-lan` | Sends traffic for an approved local subnet straight over the LAN instead of through a Tailscale subnet route. Root `0755` |
+| `linux/system/etc/prefer-local-lan.conf.example` | `/etc/prefer-local-lan.conf` | The DHCP domain pattern that decides which networks can be approved. Root `0644`. The real file is gitignored, since it names your sites |
 
 ---
 
@@ -241,3 +250,67 @@ systemctl --user enable --now game-touchpad.service display-font-smoothing.servi
 * It only acts when you move between home and away, so connecting or disconnecting by hand sticks until you change networks. On a public network it waits for full connectivity first, so captive portal sign-in pages still work. Failed connects retry with backoff (30 seconds, up to 5 minutes).
 * **Note** - This is autoconnect, not leak protection. Traffic goes out normally before you log in, while the VPN is connecting, behind a captive portal, and if the tunnel drops. Turn on Proton's kill switch (`protonvpn config`) if you need that, and expect it to get in the way of captive portals.
 * Check what it's doing with `journalctl --user -u proton-vpn-autoconnect -f`.
+
+### 13. Prefer the Local Network Over Tailscale Subnet Routes
+When a Tailscale subnet router advertises the same subnet you're sitting on, Tailscale's routing table wins and traffic to machines in the next room takes a trip through the tailnet. `90-prefer-local-lan` fixes that per network. When it finds a private subnet that's both directly connected and advertised over Tailscale, it asks you once on the desktop whether to use the local network for it. If you approve, it adds an `ip rule` at priority 2500 that looks the subnet up in the main table first.
+
+A network can only be approved when the domain name its DHCP server hands out matches `domain_pattern` in `/etc/prefer-local-lan.conf`. Each approval remembers the domain, subnet, gateway, and DHCP server, and all four have to match again before the rule comes back. The prompt warns you about this too: DHCP details can be imitated, so only approve networks you recognize.
+
+The script ties itself together with three triggers:
+
+* NetworkManager runs it as a dispatcher script whenever a connection goes up or down or its DHCP lease changes.
+* A root timer, `prefer-local-lan.timer`, rechecks every 30 seconds. This is because Tailscale can change its routes without NetworkManager noticing.
+* A user service, `prefer-local-lan-prompt.service`, runs with your desktop session and shows the approval prompt. Approving goes through `pkexec`, so you'll get a password or fingerprint prompt.
+
+`setup` writes those units itself, so they're not in the repo. To install it on a new laptop, run these from the repo root:
+
+1. Install the prompt dependencies with `sudo apt install zenity pkexec`. `install-packages.sh` already does this through `apt-packages.txt`.
+1. Create the config from the example, then set your own pattern in it:
+   ```bash
+   sudo install -o root -g root -m 0644 linux/system/etc/prefer-local-lan.conf.example /etc/prefer-local-lan.conf
+   sudoedit /etc/prefer-local-lan.conf
+   ```
+   `domain_pattern` is a Python regular expression that has to match the whole DHCP domain name, for example `home\.internal` to match only `home.internal`, the domain the runbooks use. Run `nmcli -g DHCP4.OPTION device show <wifi-device> | tr '|' '\n' | grep domain_name` while you're on one of your networks to see the domain it hands out. A network that doesn't hand out a domain never qualifies. The file has to be a regular file owned by root and not writable by anyone else, because it decides which networks can skip Tailscale. If it's missing, unsafe, or doesn't have exactly one non-empty `domain_pattern` line with a valid pattern, no network qualifies and the script removes the rules it added, including when you run `approve` or `seed`.
+1. Install the script:
+   ```bash
+   D=/etc/NetworkManager/dispatcher.d/90-prefer-local-lan
+   sudo install -o root -g root -m 0755 linux/system/etc/NetworkManager/dispatcher.d/90-prefer-local-lan "$D"
+   ```
+1. Create and start the units. Run `setup` once as root for the timer and once as yourself for the prompt:
+   ```bash
+   sudo "$D" setup
+   "$D" setup
+   ```
+1. Join one of your networks and approve it when the prompt shows up. Approvals are kept in `/var/lib/prefer-local-lan/approved.json`, so you only do this once per network.
+
+To update the script later, install the new copy over the old one and sync. This is all you need as long as the new version writes its `ip rule` lines the same way, which is the usual case. The new copy picks up the rules the old one recorded in `/run/prefer-local-lan/owned.json`.
+
+```bash
+D=/etc/NetworkManager/dispatcher.d/90-prefer-local-lan
+sudo install -o root -g root -m 0755 linux/system/etc/NetworkManager/dispatcher.d/90-prefer-local-lan "$D"
+sudo "$D" sync
+```
+
+If a new version changes how it writes its rules, it won't recognize the old ones, since it only removes rules it can find by their exact text. Take them down with the old copy first, and make sure nothing runs the old copy in the meantime. Otherwise a timer run or a DHCP renewal could put them back after `clear`, and they'd be left behind for good.
+
+```bash
+D=/etc/NetworkManager/dispatcher.d/90-prefer-local-lan
+sudo systemctl stop prefer-local-lan.timer
+sudo chmod 0644 "$D"   # neither NetworkManager nor the service can start a non-executable copy
+while pgrep -af "$D" | grep -vq " desktop$"; do sleep 1; done
+sudo /usr/bin/python3 -I "$D" clear
+sudo install -o root -g root -m 0755 linux/system/etc/NetworkManager/dispatcher.d/90-prefer-local-lan "$D"
+sudo "$D" sync
+sudo systemctl start prefer-local-lan.timer
+```
+
+The `while` line waits for any run that had already started to finish on its own. It ignores the desktop prompt, which keeps running the whole time and never touches the rules itself. Don't stop `prefer-local-lan.service` to speed this up: killing a run partway through can leave a rule in place that it hadn't recorded yet, and `clear` can't find that one.
+
+* `ip -4 rule show priority 2500` lists every rule at priority 2500, which is where this script puts its own. Compare it with `/run/prefer-local-lan/owned.json` to see which ones it manages.
+* `journalctl -u prefer-local-lan -u NetworkManager-dispatcher` shows the root side, including config file errors. `journalctl --user -u prefer-local-lan-prompt` shows the prompt.
+* `sudo "$D" reset` forgets every approval.
+
+### 14. Remote Desktop (Remmina)
+`./linux/scripts/install-packages.sh` installs Remmina from Ubuntu's archive through `apt-packages.txt`, along with its RDP plugin. The VNC plugin and `remmina-plugin-secret` come along as recommended packages. The secret plugin saves connection passwords in your GNOME keyring instead of in Remmina's own files.
+
+Your connections aren't in this repo, so recreate them in Remmina on a new laptop. This is because the profiles in `~/.local/share/remmina/` name your machines and refer to saved passwords, and `~/.config/remmina/remmina.pref` holds the key Remmina encrypts passwords with when there's no keyring. Neither belongs in a public repo.

@@ -1,0 +1,255 @@
+#!/usr/bin/python3 -I
+"""NetworkManager dispatcher and desktop approval helper for IPv4 LAN routes."""
+import fcntl
+import ipaddress
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess as sp
+import sys
+import time
+
+os.environ.update(PATH="/usr/sbin:/usr/bin:/sbin:/bin", LC_ALL="C")
+SELF = "/etc/NetworkManager/dispatcher.d/90-prefer-local-lan"
+STATE = Path("/var/lib/prefer-local-lan")
+RUN = Path("/run/prefer-local-lan")
+UNIT = "prefer-local-lan"
+CONFIG = Path("/etc/prefer-local-lan.conf")
+PRIVATE = tuple(map(ipaddress.ip_network, ("10.0.0.0/8","172.16.0.0/12","192.168.0.0/16")))
+
+def load_pattern():
+    # The DHCP domain pattern lives in CONFIG so site names stay out of this file.
+    # It decides which networks may bypass Tailscale, so only root may change it.
+    # Any problem returns None. sync() then treats every network as ineligible and
+    # removes existing rules, rather than leaving one for a look-alike subnet.
+    try:
+        # O_NONBLOCK so a FIFO planted at the path can't hang us while we hold the lock.
+        fd = os.open(CONFIG, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode) or st.st_uid != 0 or st.st_mode & 0o022:
+            os.close(fd)
+            raise ValueError("must be a regular file owned by root and not writable by group or others")
+        with os.fdopen(fd, encoding="utf-8") as f:
+            text = f.read()
+        pattern = None
+        for line in text.splitlines():
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            key, sep, value = line.partition("=")
+            if not sep or key.strip() != "domain_pattern" or not value.strip() or pattern is not None:
+                raise ValueError(f"expected one non-empty 'domain_pattern = ...' line, got {line.strip()!r}")
+            pattern = value.strip()
+        if pattern is None:
+            raise ValueError("missing domain_pattern")
+        return re.compile(pattern)
+    except (OSError, ValueError, re.error, OverflowError, RecursionError) as err:
+        print(f"{CONFIG}: {err}. No network will be preferred.", file=sys.stderr)
+        return None
+
+# Local data stays outside the script. Each line in the seed input is
+# DOMAIN PREFIX GATEWAY DHCP_SERVER. All fields must match on reconnect.
+def validate(line, pattern):
+    domain, prefix, gateway, server = line.split()
+    net = ipaddress.IPv4Network(prefix)
+    if (pattern is None or not pattern.fullmatch(domain)
+            or not any(net.subnet_of(p) for p in PRIVATE)
+            or ipaddress.IPv4Address(gateway) not in net):
+        raise ValueError("Invalid site")
+    return f"{domain} {net} {gateway} {ipaddress.IPv4Address(server)}"
+
+def output(*args):
+    return sp.check_output(args, text=True, timeout=6).strip()
+
+def read(path, default):
+    return json.loads(path.read_text()) if path.exists() else default
+
+def save(path, value):
+    if read(path, None) != value:
+        tmp = path.with_suffix(".new")
+        tmp.write_text(json.dumps(value, indent=2) + "\n")
+        tmp.chmod(0o644)
+        tmp.replace(path)
+
+def identify(dev, net, pattern):
+    def nm(*args):
+        return output("nmcli", "-w", "3", *args, "device", "show", dev)
+    if nm("-g","GENERAL.TYPE") not in ("wifi","ethernet"):
+        return None
+    gw = ipaddress.IPv4Address(nm("-g","IP4.GATEWAY"))
+    opts = {}
+    for line in nm("-t","-f","DHCP4.OPTION").splitlines():
+        key, _, val = line.partition(":")[2].partition(" = ")
+        opts[key.strip()] = val.strip()
+    domain = opts.get("domain_name","").lower().removesuffix(".")
+    # A network without a DHCP domain never qualifies, even if the pattern allows "".
+    if not domain or not pattern.fullmatch(domain) or gw not in net:
+        return None
+    server = ipaddress.IPv4Address(opts["dhcp_server_identifier"])
+    if ipaddress.IPv4Address(opts["ip_address"]) not in net:
+        return None
+    return f"{domain} {net} {gw} {server}"
+
+def discover(pattern):
+    routes = json.loads(output("ip","-j","-4","route","show","table","all"))
+    tails = {r.get("dst") for r in routes if str(r.get("table")) == "52"
+             and r.get("dev") == "tailscale0" and "linkdown" not in r.get("flags",[])}
+    sites = {}
+    for r in routes:
+        dst = r.get("dst","")
+        if dst not in tails or "/" not in dst or str(r.get("table","main")) not in ("main","254"):
+            continue
+        net = ipaddress.IPv4Network(dst)
+        if not any(net.subnet_of(p) for p in PRIVATE):
+            continue
+        ids = sites.setdefault(dst,set())
+        if r.get("scope") != "link" or r.get("gateway") or "linkdown" in r.get("flags",[]):
+            ids.add(None)
+            continue
+        try:
+            ids.add(identify(r["dev"],net,pattern))
+        except (KeyError, ValueError, sp.SubprocessError):
+            ids.add(None)
+    return {next(iter(ids)) for ids in sites.values() if len(ids)==1 and None not in ids}
+
+def change(action, prefix):
+    bits = int(prefix.split("/")[1])
+    sp.run(["ip","-4","rule",action,"priority","2500","to",prefix,"lookup","main",
+            "suppress_prefixlength",str(bits-1)],check=True)
+
+def reconcile(wanted):
+    # Track only rules created by this program. Never flush a priority or table.
+    file = RUN/"owned.json"
+    owned = set(read(file,[]))
+    current = {" ".join(line.split()) for line in output("ip","-4","rule","show").splitlines()}
+    def present(prefix):
+        bits = int(prefix.split("/")[1])
+        return f"2500: from all to {prefix} lookup main suppress_prefixlength {bits-1}" in current
+    owned = {p for p in owned if present(p)}
+    for p in sorted(owned-wanted):
+        change("del",p)
+        owned.remove(p)
+        save(file,sorted(owned))
+    for p in sorted(wanted-owned):
+        if not present(p):
+            change("add",p)
+            owned.add(p)
+            save(file,sorted(owned))
+    save(file,sorted(owned))
+
+def sync(action, requested=None):
+    RUN.mkdir(exist_ok=True,mode=0o755)
+    STATE.mkdir(exist_ok=True,mode=0o700)
+    error = None
+    with (RUN/"lock").open("w") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        # Read the config under the lock so a run never mixes two versions of it.
+        pattern = None if action=="clear" else load_pattern()
+        db = STATE/"approved.json"
+        approved = set(read(db,[]))
+        sites = set() if pattern is None else discover(pattern)
+        if action=="approve":
+            if requested in sites:
+                approved.add(requested)
+                save(db,sorted(approved))
+            else:
+                error = ("Network changed. Approval cancelled." if pattern is not None
+                         else f"{CONFIG} is unusable. Approval cancelled.")
+        if action=="seed":
+            try:
+                approved.update({validate(line,pattern) for line in requested})
+                save(db,sorted(approved))
+            except ValueError:
+                error = (f"{CONFIG} is unusable. Nothing was seeded." if pattern is None
+                         else "Invalid site in the seed input. Nothing was seeded.")
+        if action=="reset":
+            approved.clear()
+            save(db,[])
+        allowed = approved
+        save(RUN/"pending.json",sorted(sites-allowed))
+        reconcile({s.split()[1] for s in sites & allowed})
+    # Rejected requests still reconcile first, so rules the current config no
+    # longer allows are gone before we report the failure.
+    if error:
+        sys.exit(error)
+
+def desktop():
+    if os.geteuid()==0:
+        sys.exit("Run desktop mode as your desktop user.")
+    seen = set()
+    while True:
+        pending = set(read(RUN/"pending.json",[]))
+        seen &= pending
+        for site in sorted(pending-seen):
+            seen.add(site)
+            domain, prefix, gateway, server = site.split()
+            message = (f"{domain}\nSubnet: {prefix}\nGateway: {gateway}\nDHCP server: {server}\n\n"
+                       "Always use the local network for this subnet instead of Tailscale?\n"
+                       "Only approve a network you recognize. DHCP details can be imitated.")
+            if sp.run(["zenity","--question","--default-cancel","--title=New local network",
+                       "--ok-label=Approve and remember","--cancel-label=Keep Tailscale",
+                       "--text="+message]).returncode==0:
+                if sp.run(["pkexec",SELF,"approve",site]).returncode:
+                    sp.run(["zenity","--warning","--text=Approval cancelled or failed. Check the local allowlist before retrying."])
+        time.sleep(4)
+
+def setup():
+    # The timer catches table 52 changes that occur without a NetworkManager event.
+    root = os.geteuid()==0
+    folder = Path("/etc/systemd/system") if root else Path.home()/".config/systemd/user"
+    folder.mkdir(parents=True,exist_ok=True)
+    ctl = ["systemctl"] if root else ["systemctl","--user"]
+    if root:
+        (folder/(UNIT+".service")).write_text(f"""[Unit]
+Description=Refresh preferred local routes
+After=NetworkManager.service
+[Service]
+Type=oneshot
+ExecStart={SELF} sync
+""")
+        name = UNIT+".timer"
+        body = """[Unit]
+Description=Recheck Tailscale subnet changes
+[Timer]
+OnBootSec=15s
+OnUnitActiveSec=30s
+AccuracySec=3s
+[Install]
+WantedBy=timers.target
+"""
+    else:
+        name = UNIT+"-prompt.service"
+        body = f"""[Unit]
+Description=Ask before preferring a new local network
+PartOf=graphical-session.target
+After=graphical-session-pre.target
+[Service]
+ExecStart={SELF} desktop
+Restart=on-failure
+RestartSec=15
+[Install]
+WantedBy=graphical-session.target
+"""
+    (folder/name).write_text(body)
+    sp.run(ctl+["daemon-reload"],check=True)
+    sp.run(ctl+["enable","--now",name],check=True)
+    if root:
+        sync("sync")
+
+def main(args):
+    if args==["setup"]:
+        setup()
+    elif args==["seed"]:
+        sync("seed", [line for line in sys.stdin if line.strip()])
+    elif args==["desktop"]:
+        desktop()
+    elif len(args)==1 and args[0] in ("sync","clear","reset"):
+        sync(args[0])
+    elif len(args)==2 and args[0]=="approve" and "PKEXEC_UID" in os.environ:
+        sync("approve",args[1])
+    elif len(args)==2 and args[1] in ("up","down","dhcp4-change","reapply","vpn-up","vpn-down"):
+        sync("sync")
+
+if __name__=="__main__":
+    main(sys.argv[1:])

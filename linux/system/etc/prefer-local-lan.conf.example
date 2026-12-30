@@ -1,0 +1,9 @@
+# Settings for /etc/NetworkManager/dispatcher.d/90-prefer-local-lan.
+# Copy this to /etc/prefer-local-lan.conf, owned by root with mode 0644, and set
+# your own pattern. The real file stays out of the repo since it names your sites.
+#
+# domain_pattern is a Python regular expression. A network is only offered for
+# approval when the domain name its DHCP server hands out (lowercased, without a
+# trailing dot) matches the whole pattern. Everything after the first = is the
+# pattern, so don't quote it.
+domain_pattern = home\.internal

@@ -5,6 +5,14 @@ gnome-shell-extension-manager
 dconf-editor
 flatpak
 
+# Approval prompt for 90-prefer-local-lan (linux/system/)
+zenity
+pkexec
+
+# Remote desktop (RDP client; pulls in the VNC and keyring plugins as recommends)
+remmina
+remmina-plugin-rdp
+
 # Framework 13 / hardware & firmware
 fprintd
 libpam-fprintd

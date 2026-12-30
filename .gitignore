@@ -3,6 +3,8 @@
 nvim.log
 # Real home SSIDs are geolocatable; only the .example is committed
 linux/.config/proton-vpn-autoconnect/home-networks
+# Names your sites; only the .example is committed
+linux/system/etc/prefer-local-lan.conf
 
 # Created by https://www.gitignore.io/api/vim,linux,macos,windows,visualstudiocode
 # Edit at https://www.gitignore.io/?templates=vim,linux,macos,windows,visualstudiocode
