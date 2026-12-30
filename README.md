@@ -63,6 +63,8 @@ Uses [`tpm`](https://github.com/tmux-plugins/tpm) for installing plugins.
 
 Most of the other folders in this repo are modifications on the macOS versions of the files.
 
+The [`server`](server/README.md) folder also has the setup scripts for my home server.
+
 ## How do I fix the vim deoplete issue that I keep running into?
 
 While using vim, if you want autocomplete, one of the packages you can use is [`deoplete`](https://github.com/Shougo/deoplete.nvim). Deoplete has a hard dependency on a python package called `pynvim` and basically requires Python3 support. Though you can get around it if you have `pynvim` installed. But since managing versions of python can be difficult, you can figure out which version of python your vim is looking at by running the following code

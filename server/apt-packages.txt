@@ -1,0 +1,52 @@
+# Ubuntu 26.04 LTS packages for the server.
+# Neovim and tree-sitter come from mise instead, since nvim-treesitter needs
+# newer versions than Ubuntu has.
+
+# Shell, terminal & CLI tooling
+build-essential
+ca-certificates
+curl
+wget
+git
+gh
+gnupg
+zsh
+unzip
+zip
+tmux
+fzf
+eza
+zoxide
+jq
+tree
+ripgrep
+fd-find
+shellcheck
+ncurses-term
+uuid-runtime
+
+# Monitoring & troubleshooting
+htop
+btop
+ncdu
+iotop-c
+sysstat
+lsof
+dnsutils
+traceroute
+mtr-tiny
+
+# Disks & backups
+smartmontools
+nvme-cli
+rsync
+restic
+
+# Ruby build dependencies (for rbenv / ruby-build)
+autoconf
+bison
+libssl-dev
+libyaml-dev
+zlib1g-dev
+libffi-dev
+libreadline-dev
