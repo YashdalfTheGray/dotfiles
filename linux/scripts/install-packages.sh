@@ -26,4 +26,4 @@ sudo flatpak install -y --noninteractive flathub \
   com.github.wwmm.easyeffects \
   org.gnome.Snapshot
 
-echo "==> Done! See linux/README.md for third-party apt repos (1Password, Chrome, VS Code, Claude Desktop, ChatGPT)."
+echo "==> Done! See linux/README.md for third-party apt repos (1Password, Chrome, VS Code)."

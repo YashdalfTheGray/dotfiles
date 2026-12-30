@@ -48,6 +48,4 @@ sudo apt install -y 1password 1password-cli code proton-vpn-gnome-desktop
 echo "==> Installing Tern..."
 curl -fsSL https://stencil.so/tern.sh | sh
 
-echo "==> Done! Still download manually from their web pages:"
-echo "  - Claude Desktop (.deb): https://claude.ai/download"
-echo "  - Codex / ChatGPT Desktop (.deb): OpenAI Linux download"
+echo "==> Done!"

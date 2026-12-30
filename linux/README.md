@@ -104,8 +104,6 @@ These steps require browser downloads, account sign-in, interactive prompts, or 
 * **1Password & 1Password CLI** (`1password`, `1password-cli`, repo: `https://downloads.1password.com/linux/debian/amd64`) — https://support.1password.com/install-linux/#debian-or-ubuntu
 * **Visual Studio Code** (`code`, repo: `https://packages.microsoft.com/repos/code`) — https://code.visualstudio.com/download
   * *Settings Sync note:* In VS Code 1.150+, make sure you are in a full **Editor Window** (not the stripped-down Agents Window; press `Ctrl+Shift+N` or run `code -n`), then open **Gear → Backup and Sync Settings...** and sign in.
-* **Claude Desktop** (`claude-desktop`, repo: `https://downloads.claude.ai/claude-desktop/apt/stable`) — https://claude.ai/download
-* **Codex / ChatGPT Desktop** (`chatgpt`, repo: `https://persistent.oaistatic.com/codex-app-prod/linux/deb`) — Official OpenAI Linux `.deb` package
 
 ### 2. GNOME Shell Extensions
 Automated by `./linux/scripts/install-gnome-extensions.sh` (or install via **Extension Manager → Browse**):
