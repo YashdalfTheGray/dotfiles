@@ -15,6 +15,7 @@ Clone this repo somewhere it can stay, since your home folder links to it. Then 
 1. Run `./server/scripts/setup-home.sh` to set up zsh, tmux, Neovim, Node, uv, Rust, and rbenv. This one runs without `sudo`.
 1. Run `chsh -s /usr/bin/zsh`, then log in again.
 1. Set up Git signing and Docker using the sections below.
+1. Run `sudo ./server/scripts/install-input-lights.sh` to turn the keyboard and mouse lights off along with the screen.
 
 Neovim builds its syntax parsers in the background the first time you open it, so give it a minute before you quit.
 
@@ -47,6 +48,15 @@ Docker changes firewall rules, and this machine routes traffic for Tailscale, so
 1. Run `sudo usermod -aG docker "$USER"` and reboot if you want to use `docker` without `sudo`. This gives anything running as you root access without a password.
 
 Published ports only listen on localhost. To reach a container from somewhere else, put the address in the port mapping, for example `-p 192.0.2.10:8080:80`.
+
+### Keyboard and mouse lights
+
+`display-input-lights` checks once a second whether the screen is on. When it's off, it lets the kernel suspend the keyboard and mouse, which turns off their lights. Touching either one wakes it up again.
+
+- It only knows about the Logitech keyboard and mouse that are plugged in now. If you swap one, run `lsusb` to get the new ID, change `DEVICES` at the top of `server/bin/display-input-lights`, and run the install script again.
+- It follows the computer turning the screen off, so the lights may stay on if you use the monitor's power button.
+- To see what it's doing, use `journalctl -u display-input-lights -f`.
+- To turn it off for good, use `sudo systemctl disable --now display-input-lights`. The lights come back on.
 
 ## Resources
 

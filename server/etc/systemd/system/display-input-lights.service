@@ -1,0 +1,9 @@
+[Unit]
+Description=Turn off keyboard and mouse lights while the screen is off
+
+[Service]
+ExecStart=/usr/local/sbin/display-input-lights
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

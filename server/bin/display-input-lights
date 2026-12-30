@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Turns the keyboard and mouse lights off while the screen is off, by letting
+# the kernel suspend both devices. Any input wakes them up again.
+# display-input-lights.service runs this.
+set -uo pipefail
+shopt -s nullglob
+
+# Logitech G keyboard and G203 mouse, as vendor:product.
+DEVICES="046d:c34a 046d:c092"
+USB=/sys/bus/usb/devices
+DRM=/sys/class/drm
+
+screen_is_on() {
+  local connector enabled dpms
+  for connector in "$DRM"/card*-*; do
+    # Ports with nothing plugged in report dpms as On, so check both.
+    read -r enabled < "$connector/enabled" && read -r dpms < "$connector/dpms" || continue
+    [[ "$enabled" == enabled && "$dpms" == On ]] && return 0
+  done
+  return 1
+}
+
+# "auto" suspends a device after 2 seconds without input. "on" keeps it awake.
+# Devices are looked up every time so that replugging them is fine.
+set_power() {
+  local device vendor product control
+  for device in "$USB"/*; do
+    [[ -e "$device/idVendor" ]] || continue
+    { read -r vendor < "$device/idVendor" && read -r product < "$device/idProduct" &&
+      read -r control < "$device/power/control"; } 2> /dev/null || continue
+    [[ " $DEVICES " == *" $vendor:$product "* && "$control" != "$1" ]] || continue
+    echo "$1" > "$device/power/control" && echo "$vendor:$product set to $1"
+  done
+}
+
+trap 'set_power on' EXIT
+trap 'exit 0' TERM INT
+
+while true; do
+  if screen_is_on; then set_power on; else set_power auto; fi
+  sleep 1
+done
