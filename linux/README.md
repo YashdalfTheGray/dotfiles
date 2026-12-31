@@ -61,8 +61,6 @@ Copy these into `$HOME`:
 | `linux/.config/systemd/user/game-touchpad.service` | `~/.config/systemd/user/` | Runs `game-touchpad` with the desktop session. See step 10 |
 | `linux/bin/display-font-smoothing` | `~/bin/display-font-smoothing` | Sets font antialiasing to grayscale while the laptop panel is on and to subpixel (`rgba`) when only external monitors are lit |
 | `linux/.config/systemd/user/display-font-smoothing.service` | `~/.config/systemd/user/` | Runs `display-font-smoothing` with the desktop session. See step 10 |
-| `linux/bin/ambient-kbd-backlight` | `~/bin/ambient-kbd-backlight` | Sets the keyboard backlight from the ambient light sensor (60% below 10 lux, 30% below 80 lux, off above that) |
-| `linux/.config/systemd/user/ambient-kbd-backlight.service` | `~/.config/systemd/user/` | Runs `ambient-kbd-backlight` with the desktop session. See step 10 |
 | `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/input/mic-cleanup.json` | same path under `~` | EasyEffects mic preset: DeepFilterNet noise removal, then a compressor and a limiter. See step 11 |
 | `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/output/` & `irs/` | same paths under `~` | Framework's official FW13 speaker preset (`fw13-easy-effects.json` plus its impulse response) and an empty `flat` preset, from [FrameworkComputer/linux-docs](https://github.com/FrameworkComputer/linux-docs/tree/main/easy-effects) at `e5289ec` |
 | `linux/.var/app/com.github.wwmm.easyeffects/data/easyeffects/autoload/output/` | same path under `~` | Loads the speaker preset whenever the built-in speakers (`HiFi__Speaker__sink`, route `Speaker`) are the output |
@@ -76,6 +74,13 @@ Copy these into `$HOME`:
 | `linux/.claude/` | `~/.claude/` | Claude Code instructions (`CLAUDE.md`), 8 agents, 2 skills, settings |
 | `linux/.codex/` | `~/.codex/` | Codex instructions (`AGENTS.md`), 8 agents, 2 skills, `config.toml` |
 | `linux/.gemini/config/plugins/personal-setup/` | `~/.gemini/config/plugins/personal-setup/` | Antigravity plugin with split rules (<24 KB each), 8 subagents, 2 skills |
+
+These are retired. They're only here as a record, so don't copy them to a new laptop:
+
+| Source in repo | Replaced by | Notes |
+| --- | --- | --- |
+| `linux/bin/ambient-kbd-backlight` | Lux Capacitor, see step 15 | Set the keyboard backlight from the ambient light sensor (60% below 10 lux, 30% below 80 lux, off above that), without fading |
+| `linux/.config/systemd/user/ambient-kbd-backlight.service` | Lux Capacitor, see step 15 | Ran `ambient-kbd-backlight` with the desktop session |
 
 These install into `/` as root. See step 13 for the commands:
 
@@ -115,6 +120,7 @@ Automated by `./linux/scripts/install-gnome-extensions.sh` (or install via **Ext
 | **Just Perfection** | `just-perfection-desktop@just-perfection` | GNOME UI polish & spacing |
 | **Deperto** | `deperto@dennisguim.com` | Smooth desktop zoom via scroll |
 | **Top Bar Organizer** | `top-bar-organizer@julian.gse.jsts.xyz` | Fixed order for top bar icons, including tray icons like Tern and Tailscale |
+| **Lux Capacitor** *(not in the script, see step 15)* | `lux-capacitor@extensions` | Fades the screen and keyboard backlight with the room light |
 | **Date Menu Formatter** *(optional)* | — | Custom `yyyy/MM/dd HH:mm` format in the top bar |
 
 After installing the extensions, run `./linux/scripts/apply-gnome-settings.sh` (or `dconf load /org/gnome/shell/extensions/ < linux/dconf/gnome-extensions.ini`) to restore all extension rules and sliders.
@@ -213,18 +219,17 @@ It prints a login URL; open it and sign in. `--operator=$USER` lets you run `tai
 * **Top bar icon:** the script also runs `tailscale configure systray --enable-startup=freedesktop`, which adds a login autostart entry for Tailscale's own tray app (`tailscale systray`, in beta). It shows in the GNOME top bar through Ubuntu's built-in AppIndicator extension (`ubuntu-appindicators@ubuntu.com`, enabled by default), with connect/disconnect, exit nodes, and account switching. It needs the `--operator=$USER` from the login step. To show it without logging out, run `tailscale systray &disown`.
 * **Note** - Don't use `--enable-startup=systemd` instead. Its user unit can start before the GNOME session bus is up and exit, so the icon never appears ([tailscale/tailscale#20311](https://github.com/tailscale/tailscale/issues/20311)).
 
-### 10. Session Watchers (Touchpad, Fonts, Keyboard Backlight)
+### 10. Session Watchers (Touchpad, Fonts)
 These are small shell loops that GNOME doesn't have settings for. Each one runs as a systemd user service tied to the desktop session. After copying the scripts into `~/bin` and the units into `~/.config/systemd/user/`, enable them with
 
 ```bash
 systemctl --user daemon-reload
-systemctl --user enable --now game-touchpad.service display-font-smoothing.service ambient-kbd-backlight.service
+systemctl --user enable --now game-touchpad.service display-font-smoothing.service
 ```
 
 * **`game-touchpad`** checks every 2 seconds for a process from `~/.config/game-touchpad/games`. While one is running, it turns off touchpad disable-while-typing. When the game exits, it puts back the previous value. To add a game, start it and run `pgrep -l <part of the name>`, then add that name to the file. You don't need to restart anything.
 * **`display-font-smoothing`** reacts to Mutter's `MonitorsChanged` signal (plugging in a monitor, closing the lid, changing Settings → Displays). It reads `/sys/class/drm/*/enabled` to check whether the built-in panel (`eDP`) is lit. Subpixel antialiasing only kicks in once the panel is off, since it fringes on the laptop panel.
-* **`ambient-kbd-backlight`** reads the light sensor's `in_illuminance_raw` from sysfs every 3 seconds and sets the backlight through gnome-settings-daemon, so idle dimming and the OSD stay in sync. It only changes the backlight when the light moves to a different band (with 25% hysteresis), so a level you set with the keyboard keys stays until the room gets noticeably brighter or darker. The bands are at the top of the script.
-* Check what they're doing with `journalctl --user -u game-touchpad -u display-font-smoothing -u ambient-kbd-backlight -f`.
+* Check what they're doing with `journalctl --user -u game-touchpad -u display-font-smoothing -f`.
 
 ### 11. Mic Cleanup & Audio Patch Bay (EasyEffects + qpwgraph)
 `./linux/scripts/install-packages.sh` installs both from Flathub. EasyEffects puts a virtual `Easy Effects Source` in front of the default mic, so anything recording from the default input gets the cleaned-up audio.
@@ -312,3 +317,38 @@ The `while` line waits for any run that had already started to finish on its own
 `./linux/scripts/install-packages.sh` installs Remmina from Ubuntu's archive through `apt-packages.txt`, along with its RDP plugin. The VNC plugin and `remmina-plugin-secret` come along as recommended packages. The secret plugin saves connection passwords in your GNOME keyring instead of in Remmina's own files.
 
 Your connections aren't in this repo, so recreate them in Remmina on a new laptop. This is because the profiles in `~/.local/share/remmina/` name your machines and refer to saved passwords, and `~/.config/remmina/remmina.pref` holds the key Remmina encrypts passwords with when there's no keyring. Neither belongs in a public repo.
+
+### 15. Auto Brightness (Lux Capacitor)
+GNOME 50 changes the screen brightness in visible steps and doesn't adjust the keyboard backlight to the room at all. [Lux Capacitor](https://github.com/EricGetsIT/lux-capacitor) is a GNOME extension that fades both. We install it from a clone instead of with its own installer, since the installer also pulls in webcam packages we don't use.
+
+1. Clone the release we use:
+   ```bash
+   git clone --branch v0.4.1 https://github.com/EricGetsIT/lux-capacitor.git ~/git-yash/lux-capacitor
+   cd ~/git-yash/lux-capacitor
+   ```
+1. Install the resume hook, then run it once to reset the sensor. This is because the Framework's light sensor can get stuck at 0 lux after a suspend, and the hook reconnects it on every resume.
+   ```bash
+   sudo bash scripts/install-resume-hook.sh
+   sudo /usr/lib/systemd/system-sleep/90-restart-iio-sensor-proxy post
+   ```
+1. Run `monitor-sensor --light`, shine a light near the webcam, then cover it. The number should move both ways.
+1. Copy the extension into place:
+   ```bash
+   ext=~/.local/share/gnome-shell/extensions/lux-capacitor@extensions
+   rm -rf "$ext" && mkdir -p "$ext"
+   cp -r lux-capacitor@extensions/. "$ext/"
+   glib-compile-schemas "$ext/schemas"
+   ```
+1. Load the settings by running `./linux/scripts/apply-gnome-settings.sh` from this repo, if you haven't already. They're in the `[lux-capacitor]` section of `linux/dconf/gnome-extensions.ini`: use only the light sensor, light the keyboard at 32 lux and below, and turn it off after 60 seconds without input.
+1. Log out and back in, then run `gnome-extensions enable lux-capacitor@extensions`. It turns off GNOME's own automatic brightness for you.
+
+A few things work differently than you might expect:
+
+* The screen brightens almost right away but waits several seconds before it dims, so a passing shadow doesn't do anything.
+* Moving the screen slider teaches it the brightness you like at that light level. Turning the screen's **Auto Brightness** off and on again erases everything it learned.
+* Changing the keyboard backlight by hand, including with `Fn+Space`, turns keyboard auto off. Turn it back on under the arrow on the **Keyboard** tile in Quick Settings.
+* If the screen goes dim and stays there, the sensor is probably stuck. Run the hook by hand with the second command from step 2.
+
+To update, run `git fetch --tags` in the clone, check out the new tag, and repeat the hook and copy steps. Log out and back in afterward. To go back to GNOME's automatic brightness, run `gnome-extensions disable lux-capacitor@extensions`.
+
+**Note** - The extension changes private parts of GNOME Shell, and some of those are already gone from GNOME's development branch. It supports GNOME 50 and 51, so check for a newer release before you upgrade past that. GNOME has also merged [its own screen fade](https://github.com/GNOME/gnome-shell/commit/a3643bce7cdea2ffb6f6df89da3bab08c48a27c5), which wasn't in any release up to 51.2. It doesn't cover the keyboard backlight.
